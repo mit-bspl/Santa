@@ -1,0 +1,438 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Santa Admin</title>
+<style>
+  :root { --red: #d62828; --green: #1f8a43; --bg: #0d1330; --card: #161e45; --line: #2a3570; --text: #f3f5ff; --muted: #9aa3cf; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: radial-gradient(ellipse at top, #1b2660, var(--bg) 60%); color: var(--text); min-height: 100vh;
+    font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif; }
+  header { display: flex; align-items: center; gap: 14px; padding: 18px 24px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  header h1 { margin: 0; font-size: 24px; } header .santa { font-size: 36px; animation: bob 2s ease-in-out infinite; }
+  @keyframes bob { 50% { transform: translateY(-5px) rotate(-6deg); } }
+  .status { margin-left: auto; font-size: 14px; color: var(--muted); }
+  .status b { color: #7bffb0; } .status b.bad { color: #ff7b7b; }
+  main { padding: 20px 24px; max-width: 1200px; margin: 0 auto; }
+  .bar { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 18px; }
+  .bar input { flex: 1 1 240px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--text); font-size: 16px; }
+  button { cursor: pointer; border: 0; border-radius: 12px; padding: 12px 16px; font-weight: 700; font-size: 15px; color: #fff; background: #2b3a86; transition: transform .1s, filter .2s; }
+  button:hover { filter: brightness(1.15); } button:active { transform: scale(.96); }
+  .b-red { background: var(--red); } .b-green { background: var(--green); } .b-gold { background: #c08a00; } .b-ghost { background: transparent; border: 1px solid var(--line); color: var(--muted); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+  .person { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 10px; position: relative; transition: transform .2s, border-color .2s; }
+  .person:hover { transform: translateY(-3px); border-color: #4b5bb0; }
+  .person .top { display: flex; align-items: center; gap: 12px; }
+  .avatar { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; font-weight: 900; font-size: 18px; flex: none; }
+  .person h3 { margin: 0; font-size: 18px; } .person .team { color: var(--muted); font-size: 13px; }
+  .person p { margin: 0; font-size: 13px; color: #c8cdef; line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .person button { width: 100%; font-size: 17px; }
+  .person.done { opacity: .6; } .person.done::after { content: "🎁 Announced"; position: absolute; top: -10px; right: 14px; font-size: 12px; background: var(--green); padding: 3px 8px; border-radius: 99px; }
+  .person .top > div:nth-child(2) { flex: 1; min-width: 0; }
+  .person button.edit { margin-left: auto; width: 36px; height: 36px; padding: 0; font-size: 15px; background: transparent; border: 1px solid var(--line); flex: none; }
+  .person button.edit:hover { background: #2b3a86; }
+  .has-audio { font-size: 12px; color: #7bffb0; white-space: nowrap; }
+  dialog { border: 0; border-radius: 18px; padding: 0; background: var(--card); color: var(--text); width: min(640px, 94vw); box-shadow: 0 30px 80px rgba(0,0,0,.6); }
+  dialog::backdrop { background: rgba(3,5,26,.7); backdrop-filter: blur(3px); }
+  dialog form { padding: 22px 24px; display: flex; flex-direction: column; gap: 14px; }
+  dialog h2 { margin: 0; }
+  dialog label { display: flex; flex-direction: column; gap: 6px; font-size: 14px; color: var(--muted); font-weight: 600; }
+  dialog input[type=text], dialog textarea { padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: #0d1330; color: var(--text); font-size: 15px; font-family: inherit; margin: 0; }
+  dialog textarea { min-height: 130px; resize: vertical; line-height: 1.45; }
+  dialog input[type=file] { color: var(--muted); font-size: 13px; }
+  dialog .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; }
+  dialog .row.end { justify-content: flex-end; margin-top: 4px; }
+  dialog .hint { font-size: 12px; color: var(--muted); font-weight: 400; }
+  dialog .danger { background: transparent; border: 1px solid #ff7b7b; color: #ff9b9b; margin-right: auto; }
+  dialog .audio-now { font-size: 13px; color: #c8cdef; font-weight: 400; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  dialog audio { height: 34px; }
+  .person.live { border-color: #ffd54a; box-shadow: 0 0 0 3px rgba(255,213,74,.35); opacity: 1; }
+  details { margin-top: 26px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; }
+  summary { cursor: pointer; font-weight: 700; }
+  textarea { width: 100%; min-height: 80px; margin: 10px 0; padding: 10px; border-radius: 10px; border: 1px solid var(--line); background: #0d1330; color: var(--text); font-size: 15px; }
+  .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%) translateY(100px); background: #fff; color: #222; padding: 12px 20px; border-radius: 99px; font-weight: 700; transition: transform .3s; }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+  .voice { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; margin-bottom: 18px;
+    display: flex; flex-wrap: wrap; gap: 12px 18px; align-items: center; }
+  .voice h2 { margin: 0; font-size: 17px; flex: 0 0 auto; }
+  .voice select { padding: 10px; border-radius: 10px; border: 1px solid var(--line); background: #0d1330; color: var(--text); font-size: 15px; min-width: 230px; max-width: 100%; }
+  .voice label { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--muted); }
+  .voice input[type=range] { width: 120px; accent-color: #ffd54a; }
+  .voice .val { color: var(--text); font-weight: 700; min-width: 34px; }
+  .voice .presets { display: flex; gap: 6px; }
+  .voice .presets button { padding: 8px 10px; font-size: 13px; }
+  .voice .note { flex-basis: 100%; font-size: 12px; color: var(--muted); margin: 0; }
+  .party { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 14px; margin-bottom: 18px; }
+  .pgroup { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; display: flex; flex-wrap: wrap; gap: 8px; align-content: flex-start; }
+  .pgroup h2 { margin: 0 0 4px; font-size: 17px; flex-basis: 100%; }
+  .pgroup input, .pgroup select, .pgroup textarea { padding: 10px; border-radius: 10px; border: 1px solid var(--line); background: #0d1330; color: var(--text); font-size: 15px; font-family: inherit; }
+  .pgroup input[type=text] { flex: 1 1 100%; } .pgroup select { flex: 1 1 100%; }
+  .pgroup textarea { flex-basis: 100%; min-height: 90px; margin: 0; }
+  .pgroup .sm { padding: 8px 10px; font-size: 13px; }
+  .pgroup .grow { flex: 1 1 auto; }
+  .pgroup .note { flex-basis: 100%; font-size: 12px; color: var(--muted); margin: 0; }
+  .pgroup label { display: flex; flex-direction: column; gap: 6px; font-size: 14px; color: var(--muted); flex-basis: 100%; }
+  .pgroup input, .pgroup select, .pgroup textarea { min-width: 0; max-width: 100%; }
+  .pgroup > input[type=text], .pgroup > select, .pgroup label select { width: 100%; }
+  .on { background: var(--green) !important; color: #fff !important; border-color: var(--green) !important; }
+  #wheelResult { flex-basis: 100%; font-size: 15px; }
+  #wheelResult b { color: #ffd54a; }
+  .person .btns { display: flex; gap: 8px; } .person .btns button[data-id] { flex: 1; }
+  .person .btns .quick { width: auto; flex: none; font-size: 14px; background: #2b3a86; }
+  .lines-group { margin-top: 16px; font-weight: 800; color: #ffd54a; font-size: 15px; }
+  .line-item { display: flex; flex-direction: column; gap: 4px; margin-top: 10px; font-size: 14px; color: var(--muted); font-weight: 600; }
+  .line-item small { font-weight: 400; font-size: 12px; }
+  .line-item textarea { margin: 0; min-height: 58px; resize: vertical; line-height: 1.4; font-family: inherit; }
+  .err { background: #5a1520; border: 1px solid #ff7b7b; padding: 12px; border-radius: 12px; }
+</style>
+</head>
+<body>
+<header>
+  <span class="santa">🎅</span>
+  <h1>Santa Admin</h1>
+  <span class="status" id="status">connecting…</span>
+</header>
+<main>
+  <div class="bar">
+    <input id="q" placeholder="Search a winner by name or team…" autocomplete="off">
+    <button class="b-green" data-cmd="hoho">🎅 Ho Ho Ho greeting</button>
+    <button class="b-gold" data-cmd="fireworks">🎆 Fireworks</button>
+    <button class="b-ghost" data-cmd="stop">⏹ Stop Santa</button>
+    <button class="b-red" id="addBtn">➕ Add person</button>
+  </div>
+  <section class="party">
+    <div class="pgroup">
+      <h2>🎪 Show</h2>
+      <button class="b-ghost grow" id="musicBtn">🎵 Jingle Bells music</button>
+      <button class="b-ghost grow" id="danceBtn">💃 Dance mode</button>
+      <button class="b-gold grow" data-cmd="joke">😂 Tell a joke</button>
+      <button class="b-green grow" data-cmd="cheer">👏 Applause</button>
+      <label>📱 Phone reactions QR
+        <select id="qrSel"><option value="small">Small, in the corner</option><option value="big">Big, so everyone can scan</option><option value="off">Hidden</option></select></label>
+      <p class="note" id="qrNote">Guests scan the QR on the Santa screen and tap emojis. Phones must be on the same wifi as this computer.</p>
+    </div>
+    <div class="pgroup">
+      <h2>⏱️ Game timer</h2>
+      <input type="text" id="tLabel" placeholder="Game name (optional), e.g. Musical chairs" maxlength="40">
+      <button class="b-ghost sm" data-sec="30">30s</button><button class="b-ghost sm" data-sec="60">1 min</button>
+      <button class="b-ghost sm" data-sec="120">2 min</button><button class="b-ghost sm" data-sec="300">5 min</button>
+      <input type="number" id="tSec" min="5" max="3600" value="60" style="width:90px"> <span style="align-self:center;color:var(--muted)">sec</span>
+      <button class="b-green grow" id="tStart">▶ Start</button><button class="b-ghost" id="tStop">⏹ Stop</button>
+      <p class="note">Santa shouts reminders at 1 minute, 30 and 10 seconds, counts down the last 5 and blows the horn.</p>
+    </div>
+    <div class="pgroup">
+      <h2>🎁 Gift reveal</h2>
+      <input type="text" id="prize" placeholder="Prize, e.g. Bluetooth speaker" maxlength="60">
+      <select id="prizeFor"><option value="">Gift for… (optional)</option></select>
+      <button class="b-red grow" id="giftBtn">🎁 Open the gift</button>
+      <p class="note">A giant box shakes, bursts open and Santa announces the prize.</p>
+    </div>
+    <div class="pgroup">
+      <h2>🎡 Spin the wheel</h2>
+      <select id="wheelSrc"><option value="all">Everyone on the list</option><option value="left">Only people not announced yet</option><option value="custom">My own list of names…</option></select>
+      <textarea id="wheelCustom" hidden placeholder="One name per line"></textarea>
+      <button class="b-gold grow" id="spinBtn">🎡 Spin the wheel!</button>
+      <div id="wheelResult"></div>
+    </div>
+  </section>
+  <section class="voice">
+    <h2>🎙️ Santa's voice</h2>
+    <select id="voiceSel"><option>Open the Santa screen to load voices…</option></select>
+    <label>Pitch <input id="pitch" type="range" min="0.1" max="1.5" step="0.05" value="0.75"><span class="val" id="pitchV">0.75</span></label>
+    <label>Speed <input id="rate" type="range" min="0.5" max="1.5" step="0.05" value="1.05"><span class="val" id="rateV">1.05</span></label>
+    <div class="presets">
+      <button class="b-ghost" data-preset="0.75,1.05">Excited Santa</button>
+      <button class="b-ghost" data-preset="0.55,0.95">Deep Santa</button>
+      <button class="b-ghost" data-preset="1.1,1.1">Jolly Elf</button>
+      <button class="b-ghost" data-preset="1,1">Normal</button>
+    </div>
+    <button class="b-green" id="testVoice">🔊 Apply &amp; test</button>
+    <p class="note">Voices come from the browser on the Santa screen. Changes apply to the Santa screen right away.</p>
+  </section>
+  <div id="grid" class="grid"></div>
+
+  <details>
+    <summary>💬 Make Santa say something custom</summary>
+    <textarea id="custom" placeholder="e.g. Ho ho ho! Lunch is ready, everyone!"></textarea>
+    <button class="b-red" id="sayBtn">Say it</button>
+  </details>
+  <details>
+    <summary>📝 What Santa says before and after every winner</summary>
+    <p class="hint" style="color:var(--muted);font-size:13px">Use <code>{name}</code> where the winner's first name should go.</p>
+    <label style="font-size:14px;color:var(--muted)">Intro (before the name)</label>
+    <textarea id="intro"></textarea>
+    <label style="font-size:14px;color:var(--muted)">Ending (after the script)</label>
+    <textarea id="outro"></textarea>
+    <button class="b-green" id="saveSettings">Save</button>
+  </details>
+  <details id="linesBox">
+    <summary>🗣️ Everything Santa says (edit any button's words)</summary>
+    <p class="hint" style="color:var(--muted);font-size:13px;margin:10px 0 0">Put one line per box row. When a box has several lines, Santa picks one at random each time.
+      You can use <code>{name}</code> (first name), <code>{fullname}</code> and <code>{prize}</code> where shown. Leave a box empty to use Santa's default words.</p>
+    <div id="linesForm"></div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px">
+      <button class="b-green" id="saveLines">💾 Save Santa's words</button>
+      <button class="b-ghost" id="defaultLines" type="button">↺ Put back the default words</button>
+    </div>
+  </details>
+  <details>
+    <summary>⚙️ More</summary>
+    <p style="color:var(--muted);font-size:14px">Everything you add or edit here is saved to <code>data/people.json</code> (the previous version is kept as <code>people.backup.json</code>).</p>
+    <a href="/api/people" download="people.json"><button class="b-ghost" type="button">⬇️ Download people.json</button></a>
+    <button class="b-ghost" id="resetBtn">Clear "Announced" marks and the Nice List</button>
+  </details>
+</main>
+<dialog id="dlg">
+  <form id="pform" method="dialog">
+    <h2 id="dlgTitle">Add person</h2>
+    <input type="hidden" id="fId">
+    <div class="row">
+      <label style="flex:2 1 220px">Name *<input type="text" id="fName" required maxlength="80" placeholder="e.g. Neha Kapoor"></label>
+      <label style="flex:1 1 150px">Team<input type="text" id="fTeam" maxlength="60" placeholder="e.g. Engineering"></label>
+    </div>
+    <label>Santa's script for this person *
+      <textarea id="fScript" required maxlength="3000" placeholder="Neha, my elves tell me you…"></textarea>
+      <span class="hint">Santa automatically says the intro and the winner's full name before this, and the ending after it.</span>
+    </label>
+    <label>Recorded voice (optional)
+      <div class="audio-now" id="audioNow"></div>
+      <input type="file" id="fAudio" accept="audio/*">
+      <span class="hint">An mp3 of the whole announcement in a Santa voice. Without one, Santa uses the computer voice.</span>
+    </label>
+    <div class="row end">
+      <button type="button" class="danger" id="delBtn">🗑 Delete</button>
+      <button type="button" class="b-ghost" id="cancelBtn">Cancel</button>
+      <button type="submit" class="b-green" id="saveBtn">💾 Save</button>
+    </div>
+  </form>
+</dialog>
+<div class="toast" id="toast"></div>
+<script src="config.js"></script>
+<script src="hosted-mode.js"></script>
+<script src="lines.js"></script>
+<script>
+  const grid = document.getElementById('grid');
+  const q = document.getElementById('q');
+  let people = [], announced = new Set(), liveId = null;
+  const COLORS = ['#d62828', '#1f8a43', '#c08a00', '#2b6cd6', '#9b3bd6', '#d6612b'];
+
+  function toast(t) { const el = document.getElementById('toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toast._t); toast._t = setTimeout(() => el.classList.remove('show'), 1800); }
+  async function send(cmd) {
+    const r = await fetch('/api/command', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cmd) });
+    if (!r.ok) toast('Something went wrong'); return r.ok;
+  }
+  function esc(s) { return String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+
+  function render() {
+    const term = q.value.trim().toLowerCase();
+    grid.innerHTML = people.filter((p) => !term || (p.name + ' ' + (p.team || '')).toLowerCase().includes(term)).map((p, i) => `
+      <div class="person ${announced.has(p.id) ? 'done' : ''} ${liveId === p.id ? 'live' : ''}">
+        <div class="top">
+          <div class="avatar" style="background:${COLORS[people.indexOf(p) % COLORS.length]}">${esc(p.name.split(' ').map((w) => w[0]).join('').slice(0, 2))}</div>
+          <div><h3>${esc(p.name)}</h3><div class="team">${esc(p.team || '')}${p.audio ? ' · <span class="has-audio">🎙️ recorded voice</span>' : ''}</div></div>
+          <button class="edit" data-edit="${esc(p.id)}" title="Edit this person">✏️</button>
+        </div>
+        <p title="${esc(p.script)}">${esc(p.script)}</p>
+        <div class="btns"><button class="b-red" data-id="${esc(p.id)}" data-reveal="1">🥁 Drumroll reveal</button><button class="quick" data-id="${esc(p.id)}" title="Announce straight away, without the drumroll">⚡ Quick</button></div>
+      </div>`).join('') || '<p style="color:var(--muted)">No one matches.</p>';
+  }
+
+  grid.addEventListener('click', async (e) => {
+    const ed = e.target.closest('button[data-edit]'); if (ed) return openForm(people.find((x) => x.id === ed.dataset.edit));
+    const b = e.target.closest('button[data-id]'); if (!b) return;
+    const p = people.find((x) => x.id === b.dataset.id);
+    danceOff();
+    if (await send({ type: 'announce', id: p.id, reveal: !!b.dataset.reveal })) { liveId = p.id; toast(b.dataset.reveal ? `🥁 Drumroll for ${p.name}!` : `🎅 Santa is announcing ${p.name}!`); render(); }
+  });
+  document.querySelectorAll('[data-cmd]').forEach((b) => b.onclick = () => { if (b.dataset.cmd !== 'cheer' && b.dataset.cmd !== 'fireworks') danceOff(); send({ type: b.dataset.cmd }).then((ok) => ok && toast('Sent to Santa ✨')); });
+
+  // ---------- party controls ----------
+  let musicOn = false, danceOn = false;
+  const musicBtn = document.getElementById('musicBtn'), danceBtn = document.getElementById('danceBtn');
+  function danceOff() { danceOn = false; danceBtn.classList.remove('on'); }
+  musicBtn.onclick = async () => { if (await send({ type: 'music', on: !musicOn })) { musicOn = !musicOn; musicBtn.classList.toggle('on', musicOn); toast(musicOn ? '🎵 Music on' : '🔇 Music off'); } };
+  danceBtn.onclick = async () => { if (await send({ type: 'dance', on: !danceOn })) { danceOn = !danceOn; danceBtn.classList.toggle('on', danceOn); toast(danceOn ? '💃 Santa is dancing!' : 'Dance stopped'); } };
+  document.getElementById('qrSel').onchange = (e) => send({ type: 'qr', mode: e.target.value }).then((ok) => ok && toast('📱 QR updated'));
+  if (window.SANTA_HOSTED) document.getElementById('qrNote').textContent = 'Phone reactions only work when Santa runs on your own computer (node server.js), because phones need to reach that computer.';
+  const tSec = document.getElementById('tSec');
+  document.querySelectorAll('[data-sec]').forEach((b) => b.onclick = () => { tSec.value = b.dataset.sec; });
+  document.getElementById('tStart').onclick = () => send({ type: 'timer', seconds: +tSec.value || 60, label: document.getElementById('tLabel').value.trim() }).then((ok) => ok && toast('⏱️ Timer started'));
+  document.getElementById('tStop').onclick = () => send({ type: 'timer-stop' }).then((ok) => ok && toast('Timer stopped'));
+  document.getElementById('giftBtn').onclick = () => {
+    const prize = document.getElementById('prize').value.trim();
+    if (!prize) { document.getElementById('prize').focus(); return toast('Type the prize first 🎁'); }
+    danceOff(); send({ type: 'gift', prize, name: document.getElementById('prizeFor').value }).then((ok) => ok && toast('🎁 Opening the gift!'));
+  };
+  const wheelSrc = document.getElementById('wheelSrc'), wheelCustom = document.getElementById('wheelCustom'), wheelResult = document.getElementById('wheelResult');
+  wheelSrc.onchange = () => { wheelCustom.hidden = wheelSrc.value !== 'custom'; };
+  document.getElementById('spinBtn').onclick = async () => {
+    let names = wheelSrc.value === 'custom' ? wheelCustom.value.split('\n').map((x) => x.trim()).filter(Boolean)
+      : people.filter((p) => wheelSrc.value === 'all' || !announced.has(p.id)).map((p) => p.name);
+    names = [...new Set(names)].slice(0, 60);
+    if (names.length < 2) return toast('The wheel needs at least 2 names');
+    const target = Math.floor(Math.random() * names.length);
+    danceOff();
+    if (!(await send({ type: 'wheel', names, target }))) return;
+    toast('🎡 Spinning…'); wheelResult.textContent = '🎡 Spinning…';
+    clearTimeout(wheelResult._t);
+    wheelResult._t = setTimeout(() => {
+      const name = names[target], p = people.find((x) => x.name === name);
+      wheelResult.innerHTML = `Landed on <b>${esc(name)}</b>` + (p ? ` <button class="b-red sm" data-id="${esc(p.id)}" id="wheelAnn">🎉 Announce ${esc(name.split(' ')[0])}</button>` : '');
+      const a = document.getElementById('wheelAnn');
+      if (a) a.onclick = async () => { if (await send({ type: 'announce', id: p.id })) { liveId = p.id; toast(`🎅 Santa is announcing ${p.name}!`); render(); } };
+    }, 7300);
+  };
+  function fillPrizeFor() {
+    const sel = document.getElementById('prizeFor'), cur = sel.value;
+    sel.innerHTML = '<option value="">Gift for… (optional)</option>' + people.map((p) => `<option>${esc(p.name)}</option>`).join('');
+    sel.value = cur;
+  }
+  document.getElementById('sayBtn').onclick = () => { const t = document.getElementById('custom').value.trim(); if (t) send({ type: 'say', text: t }).then((ok) => ok && toast('Santa is speaking 💬')); };
+  document.getElementById('resetBtn').onclick = () => { liveId = null; send({ type: 'reset' }).then((ok) => ok && toast('Cleared marks and the Nice List')); };
+  q.oninput = render;
+
+  function loadPeople() {
+    return fetch('/api/people').then((r) => r.json()).then((d) => {
+      if (d.error) throw new Error(d.error);
+      people = d.people; render(); fillPrizeFor();
+      const intro = document.getElementById('intro'), outro = document.getElementById('outro');
+      if (document.activeElement !== intro) intro.value = d.intro || '';
+      if (document.activeElement !== outro) outro.value = d.outro || '';
+      fillLines(d.lines || {});
+    }).catch((e) => { grid.innerHTML = `<div class="err">Could not load people: ${esc(e.message)}</div>`; });
+  }
+  // ---------- Santa's editable words ----------
+  const linesForm = document.getElementById('linesForm');
+  let lastGroup = '';
+  linesForm.innerHTML = SantaLines.defaults.map((d) => {
+    const head = d.group !== lastGroup ? `<div class="lines-group">${esc(d.group)}</div>` : ''; lastGroup = d.group;
+    const help = [d.vars ? `You can use ${d.vars}.` : '', d.hint || ''].filter(Boolean).join(' ');
+    return `${head}<label class="line-item">${esc(d.label)}${help ? `<small>${esc(help)}</small>` : ''}
+      <textarea data-line="${d.key}" rows="${Math.min(6, Math.max(2, d.lines.length + 1))}"></textarea></label>`;
+  }).join('');
+  let linesDirty = false;
+  linesForm.addEventListener('input', () => { linesDirty = true; });
+  function fillLines(saved, force) {
+    if (linesDirty && !force) return; // don't overwrite what HR is typing
+    linesForm.querySelectorAll('textarea[data-line]').forEach((t) => {
+      const k = t.dataset.line, v = Array.isArray(saved[k]) && saved[k].length ? saved[k] : SantaLines.defaults.find((d) => d.key === k).lines;
+      t.value = v.join(String.fromCharCode(10));
+    });
+  }
+  fillLines({});
+  document.getElementById('defaultLines').onclick = () => { fillLines({}, true); linesDirty = true; toast('Defaults filled in. Press Save to keep them.'); };
+  document.getElementById('saveLines').onclick = async () => {
+    const lines = {};
+    linesForm.querySelectorAll('textarea[data-line]').forEach((t) => {
+      const k = t.dataset.line, v = t.value.split(String.fromCharCode(10)).map((x) => x.trim()).filter(Boolean);
+      const def = SantaLines.defaults.find((d) => d.key === k).lines;
+      if (v.length && v.join('|') !== def.join('|')) lines[k] = v; // only store what was changed
+    });
+    try {
+      await post('/api/settings', { lines }); linesDirty = false;
+      await send({ type: 'lines', lines }); toast('✅ Santa will use the new words');
+    } catch (err) { alert(err.message); }
+  };
+
+  loadPeople();
+
+  // ---------- add / edit people ----------
+  const dlg = document.getElementById('dlg');
+  const $ = (id) => document.getElementById(id);
+  let removeAudio = false;
+  async function post(url, body) {
+    const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(d.error || 'Something went wrong');
+    return d;
+  }
+  function showAudio(p) {
+    const box = $('audioNow');
+    if (p && p.audio && !removeAudio) {
+      box.innerHTML = `<audio controls src="${esc(p.audio)}"></audio><button type="button" class="b-ghost" id="rmAudio">Remove</button>`;
+      $('rmAudio').onclick = () => { removeAudio = true; showAudio(p); };
+    } else box.textContent = removeAudio ? 'Recording will be removed when you save.' : 'No recording yet.';
+  }
+  function openForm(p) {
+    removeAudio = false;
+    $('dlgTitle').textContent = p ? 'Edit ' + p.name : 'Add person';
+    $('fId').value = p ? p.id : ''; $('fName').value = p ? p.name : ''; $('fTeam').value = p ? p.team || '' : '';
+    $('fScript').value = p ? p.script : ''; $('fAudio').value = '';
+    $('delBtn').style.display = p ? '' : 'none';
+    showAudio(p);
+    dlg.showModal(); $('fName').focus();
+  }
+  $('addBtn').onclick = () => openForm(null);
+  $('cancelBtn').onclick = () => dlg.close();
+  $('pform').onsubmit = async (e) => {
+    e.preventDefault();
+    const btn = $('saveBtn'); btn.disabled = true; btn.textContent = 'Saving…';
+    try {
+      const { person } = await post('/api/people/save', { id: $('fId').value, name: $('fName').value, team: $('fTeam').value, script: $('fScript').value, removeAudio });
+      const f = $('fAudio').files[0];
+      if (f) {
+        const ext = (f.name.split('.').pop() || '').toLowerCase();
+        const r = await fetch(`/api/audio?id=${encodeURIComponent(person.id)}&ext=${encodeURIComponent(ext)}`, { method: 'POST', body: f });
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(d.error || 'Audio upload failed');
+      }
+      dlg.close(); toast(`✅ Saved ${person.name}`); loadPeople();
+    } catch (err) { alert(err.message); }
+    finally { btn.disabled = false; btn.textContent = '💾 Save'; }
+  };
+  $('delBtn').onclick = async () => {
+    const name = $('fName').value;
+    if (!confirm(`Delete ${name}? This removes them from the list.`)) return;
+    try { await post('/api/people/delete', { id: $('fId').value }); dlg.close(); toast(`🗑 Deleted ${name}`); loadPeople(); }
+    catch (err) { alert(err.message); }
+  };
+  $('saveSettings').onclick = async () => {
+    try { await post('/api/settings', { intro: $('intro').value, outro: $('outro').value }); toast('✅ Saved'); }
+    catch (err) { alert(err.message); }
+  };
+
+  // ---------- voice ----------
+  const vSel = document.getElementById('voiceSel'), pitch = document.getElementById('pitch'), rate = document.getElementById('rate');
+  let voiceKey = '', touched = 0;
+  function showVals() { document.getElementById('pitchV').textContent = (+pitch.value).toFixed(2); document.getElementById('rateV').textContent = (+rate.value).toFixed(2); }
+  function sendVoice(test) {
+    touched = Date.now();
+    return send({ type: 'voice', name: vSel.value, pitch: +pitch.value, rate: +rate.value, test });
+  }
+  vSel.onchange = () => sendVoice(true).then((ok) => ok && toast('🎙️ Santa is trying the new voice'));
+  pitch.oninput = rate.oninput = showVals;
+  pitch.onchange = rate.onchange = () => sendVoice(false);
+  document.querySelectorAll('[data-preset]').forEach((b) => b.onclick = () => {
+    const [p, r] = b.dataset.preset.split(','); pitch.value = p; rate.value = r; showVals();
+    sendVoice(true).then((ok) => ok && toast('🎙️ ' + b.textContent + ' voice'));
+  });
+  document.getElementById('testVoice').onclick = () => sendVoice(true).then((ok) => ok && toast('🔊 Santa is testing his voice'));
+  function syncVoice(m) {
+    const key = JSON.stringify(m.voices || []);
+    if (key !== voiceKey && m.voices && m.voices.length) {
+      voiceKey = key;
+      vSel.innerHTML = m.voices.map((n) => `<option>${esc(n)}</option>`).join('');
+    }
+    if (m.voiceSettings && Date.now() - touched > 1500) { // don't fight the admin while they're adjusting
+      const v = m.voiceSettings;
+      if (v.name && [...vSel.options].some((o) => o.value === v.name)) vSel.value = v.name;
+      if (v.pitch) pitch.value = v.pitch; if (v.rate) rate.value = v.rate; showVals();
+    }
+  }
+
+  const st = document.getElementById('status');
+  const es = new EventSource('/events?role=admin');
+  es.onerror = () => { st.innerHTML = '<b class="bad">● server offline</b>'; };
+  es.onmessage = (e) => {
+    const m = JSON.parse(e.data);
+    if (m.type === 'people-updated') { if (!dlg.open) loadPeople(); return; }
+    if (m.type !== 'status') return;
+    announced = new Set(m.announced);
+    syncVoice(m);
+    st.innerHTML = m.stages ? `<b>● ${m.stages} Santa screen${m.stages > 1 ? 's' : ''} live</b>` : '<b class="bad">● no Santa screen open</b> (open the stage page)';
+    render();
+  };
+</script>
+</body>
+</html>

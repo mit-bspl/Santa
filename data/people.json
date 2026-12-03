@@ -1,0 +1,66 @@
+{
+  "intro": "Ho ho ho! Attention everyone! We have a winner!",
+  "outro": "Congratulations, {name}! Now come on up and pick your gift! Merry Christmas! Ho ho ho!",
+  "people": [
+    {
+      "id": "p01",
+      "name": "Aarav Sharma",
+      "team": "Engineering",
+      "script": "Aarav, my elves tell me you fix bugs faster than Rudolph flies through fog! This year you shipped code so clean, even Mrs. Claus was impressed."
+    },
+    {
+      "id": "p02",
+      "name": "Priya Patel",
+      "team": "Design",
+      "script": "Priya! Your designs are so beautiful, I asked the elves to redesign my sleigh. Thank you for making everything around here look magical."
+    },
+    {
+      "id": "p03",
+      "name": "Rohan Mehta",
+      "team": "Sales",
+      "script": "Rohan, you closed more deals this year than I deliver presents on Christmas Eve! And that is a lot of presents, my friend."
+    },
+    {
+      "id": "p04",
+      "name": "Ananya Iyer",
+      "team": "HR",
+      "script": "Ananya, you take care of everyone here like I take care of my reindeer. Warm, kind, and always with a smile. The whole office is on your nice list!"
+    },
+    {
+      "id": "p05",
+      "name": "Vikram Singh",
+      "team": "Data",
+      "script": "Vikram, you crunch numbers like I crunch cookies on Christmas night. Your dashboards are so good, I now track my naughty list with them!"
+    },
+    {
+      "id": "p06",
+      "name": "Sneha Reddy",
+      "team": "QA",
+      "script": "Sneha, nothing gets past you! Not a bug, not a typo, not even a sneaky elf. Thank you for keeping our quality as shiny as a Christmas star."
+    },
+    {
+      "id": "p07",
+      "name": "Karan Joshi",
+      "team": "DevOps",
+      "script": "Karan, you kept our servers running all year, even when the snowstorms hit! You are the true reindeer of our infrastructure."
+    },
+    {
+      "id": "p08",
+      "name": "Meera Nair",
+      "team": "Marketing",
+      "script": "Meera, your campaigns spread joy faster than Christmas carols! Even the North Pole has heard about this company because of you."
+    },
+    {
+      "id": "p09",
+      "name": "Arjun Desai",
+      "team": "Support",
+      "script": "Arjun, you answer every question with patience and a smile. If my elves had half your patience, my workshop would run twice as fast!"
+    },
+    {
+      "id": "p10",
+      "name": "Kavya Gupta",
+      "team": "Finance",
+      "script": "Kavya, you balanced the books so well this year, I am hiring you to manage the North Pole budget. Those cookies are not cheap!"
+    }
+  ]
+}

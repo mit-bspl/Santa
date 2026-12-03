@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Santa Stage</title>
+<link rel="stylesheet" href="stage.css">
+<link rel="stylesheet" href="party.css">
+</head>
+<body>
+  <div class="sky"></div>
+  <div id="stars"></div>
+  <div class="moon"></div>
+  <canvas id="fireworks"></canvas>
+  <canvas id="snow"></canvas>
+
+  <!-- string of blinking lights across the top -->
+  <div id="lights"></div>
+
+  <!-- sleigh that flies across now and then -->
+  <div id="sleigh">🦌🦌🦌🛷</div>
+
+  <div id="banner">
+    <div id="title" class="title">Merry Christmas!</div>
+    <div id="subtitle" class="subtitle">🎄 Santa is watching… who will win? 🎄</div>
+  </div>
+
+  <div id="stage">
+    <div id="bubble" class="bubble hidden"><div id="bubbleText"></div></div>
+
+    <div id="santaWrap">
+      <svg id="santa" viewBox="0 0 420 520" xmlns="http://www.w3.org/2000/svg" aria-label="Santa">
+        <defs>
+          <radialGradient id="gSuit" cx="45%" cy="35%" r="75%">
+            <stop offset="0" stop-color="#ff4b4b"/><stop offset="1" stop-color="#b3121b"/>
+          </radialGradient>
+          <radialGradient id="gFace" cx="45%" cy="40%" r="70%">
+            <stop offset="0" stop-color="#ffe0c7"/><stop offset="1" stop-color="#f2b38f"/>
+          </radialGradient>
+          <linearGradient id="gFur" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#dfe6ee"/>
+          </linearGradient>
+          <linearGradient id="gGold" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#ffe27a"/><stop offset="1" stop-color="#d89a00"/>
+          </linearGradient>
+        </defs>
+
+        <ellipse id="shadow" cx="210" cy="505" rx="130" ry="14" fill="rgba(0,0,0,.35)"/>
+
+        <g id="santaBody">
+          <!-- legs / boots -->
+          <rect x="140" y="440" width="50" height="50" rx="10" fill="#8e0f16"/>
+          <rect x="230" y="440" width="50" height="50" rx="10" fill="#8e0f16"/>
+          <path d="M128 482 h70 a14 14 0 0 1 0 22 h-70 a14 14 0 0 1 0-22z" fill="#1d1d1d"/>
+          <path d="M222 482 h70 a14 14 0 0 1 0 22 h-70 a14 14 0 0 1 0-22z" fill="#1d1d1d"/>
+
+          <!-- left arm (viewer's left), resting on belly -->
+          <g id="armL">
+            <path d="M128 290 Q72 350 98 420 L132 410 Q116 360 152 320 Z" fill="url(#gSuit)"/>
+            <ellipse cx="112" cy="416" rx="24" ry="12" fill="url(#gFur)"/>
+            <circle cx="114" cy="434" r="19" fill="#1f8a43"/>
+          </g>
+
+          <!-- belly / coat -->
+          <path d="M108 470 Q92 300 210 262 Q328 300 312 470 Z" fill="url(#gSuit)"/>
+          <rect x="196" y="270" width="28" height="190" fill="url(#gFur)"/>
+          <rect x="100" y="455" width="220" height="30" rx="15" fill="url(#gFur)"/>
+          <rect x="102" y="378" width="216" height="30" rx="6" fill="#1b1b1b"/>
+          <rect x="188" y="372" width="44" height="42" rx="6" fill="none" stroke="url(#gGold)" stroke-width="8"/>
+          <circle cx="210" cy="330" r="5" fill="#1b1b1b"/>
+          <circle cx="210" cy="435" r="5" fill="#1b1b1b"/>
+
+          <!-- right arm (viewer's right), waves -->
+          <g id="armR">
+            <path d="M288 300 Q338 262 350 205 L384 216 Q372 290 300 336 Z" fill="url(#gSuit)"/>
+            <ellipse cx="368" cy="208" rx="26" ry="13" transform="rotate(18 368 208)" fill="url(#gFur)"/>
+            <g id="mitten">
+              <ellipse cx="374" cy="184" rx="20" ry="24" fill="#1f8a43"/>
+              <ellipse cx="352" cy="190" rx="8" ry="12" transform="rotate(-30 352 190)" fill="#1f8a43"/>
+            </g>
+          </g>
+
+          <!-- head (follows cursor) -->
+          <g id="headFollow">
+            <g id="head">
+              <!-- hat -->
+              <g id="hat">
+                <path d="M140 140 Q150 40 250 38 Q300 40 318 92 L300 104 Q282 70 252 72 Q296 110 282 140 Z" fill="url(#gSuit)"/>
+                <g id="pom"><circle cx="310" cy="100" r="20" fill="url(#gFur)"/></g>
+              </g>
+              <!-- ears -->
+              <circle cx="145" cy="180" r="14" fill="#f2b38f"/>
+              <circle cx="275" cy="180" r="14" fill="#f2b38f"/>
+              <!-- face -->
+              <circle cx="210" cy="178" r="64" fill="url(#gFace)"/>
+              <circle cx="168" cy="198" r="13" fill="#ff8f8f" opacity=".55"/>
+              <circle cx="252" cy="198" r="13" fill="#ff8f8f" opacity=".55"/>
+              <!-- eyes -->
+              <g id="eyes">
+                <g class="eye" id="eyeL">
+                  <ellipse cx="186" cy="170" rx="12" ry="14" fill="#fff"/>
+                  <g class="pupil"><circle cx="186" cy="171" r="7" fill="#2b1a0f"/><circle cx="189" cy="167" r="2.4" fill="#fff"/></g>
+                  <rect class="lid" x="172" y="154" width="28" height="0" fill="#f2b38f"/>
+                </g>
+                <g class="eye" id="eyeR">
+                  <ellipse cx="234" cy="170" rx="12" ry="14" fill="#fff"/>
+                  <g class="pupil"><circle cx="234" cy="171" r="7" fill="#2b1a0f"/><circle cx="237" cy="167" r="2.4" fill="#fff"/></g>
+                  <rect class="lid" x="220" y="154" width="28" height="0" fill="#f2b38f"/>
+                </g>
+              </g>
+              <!-- eyebrows -->
+              <path id="browL" d="M168 150 Q186 136 202 148" stroke="#fff" stroke-width="9" stroke-linecap="round" fill="none"/>
+              <path id="browR" d="M218 148 Q234 136 252 150" stroke="#fff" stroke-width="9" stroke-linecap="round" fill="none"/>
+              <!-- beard -->
+              <path d="M140 188 Q130 262 170 298 Q210 332 250 298 Q290 262 280 188 Q250 222 210 222 Q170 222 140 188 Z" fill="url(#gFur)"/>
+              <circle cx="152" cy="248" r="20" fill="#fff"/><circle cx="268" cy="248" r="20" fill="#fff"/>
+              <circle cx="180" cy="290" r="22" fill="#fff"/><circle cx="240" cy="290" r="22" fill="#fff"/>
+              <circle cx="210" cy="306" r="22" fill="#f3f6fa"/>
+              <!-- mouth -->
+              <g id="mouth">
+                <ellipse id="mouthOpen" cx="210" cy="234" rx="17" ry="4" fill="#6b0f1a"/>
+                <ellipse id="tongue" cx="210" cy="240" rx="10" ry="0" fill="#ff6f7f"/>
+              </g>
+              <!-- mustache -->
+              <g id="stache">
+                <path d="M210 212 Q186 200 164 214 Q150 226 162 236 Q176 222 210 226 Z" fill="#fff"/>
+                <path d="M210 212 Q234 200 256 214 Q270 226 258 236 Q244 222 210 226 Z" fill="#fff"/>
+              </g>
+              <!-- nose -->
+              <circle id="nose" cx="210" cy="200" r="13" fill="#ef8a78"/>
+              <circle cx="205" cy="195" r="4" fill="#fff" opacity=".6"/>
+              <!-- hat fur band (over forehead) -->
+              <rect x="134" y="122" width="152" height="32" rx="16" fill="url(#gFur)"/>
+            </g>
+          </g>
+        </g>
+      </svg>
+    </div>
+
+    <div id="gifts">
+      <span>🎁</span><span>🎁</span><span>🎁</span><span>🎁</span><span>🎁</span>
+    </div>
+  </div>
+
+  <div id="start" class="overlay">
+    <div class="card">
+      <div class="big">🎅</div>
+      <h1>Santa Stage</h1>
+      <button id="startBtn">Start the party 🎉</button>
+      <p class="hint">One click is needed so the browser allows sound. Everything else is controlled from the admin page.</p>
+    </div>
+  </div>
+
+  <div id="conn" class="conn">connecting…</div>
+
+<script src="config.js"></script>
+<script src="hosted-mode.js"></script>
+  <script src="fx.js"></script>
+  <script src="sound.js"></script>
+  <script src="lines.js"></script>
+  <script src="santa.js"></script>
+  <script src="party.js"></script>
+  <script src="stage.js"></script>
+</body>
+</html>

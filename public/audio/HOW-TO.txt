@@ -1,0 +1,11 @@
+Put recorded Santa voice files here, one per person (mp3, m4a or wav).
+
+Then add an "audio" line to that person in data/people.json, for example:
+
+    { "id": "p01", "name": "Aarav Sharma", "team": "Engineering",
+      "audio": "/audio/p01.mp3",
+      "script": "..." }
+
+The recording should contain the whole announcement (intro + name + script + outro).
+The "script" text is still shown in Santa's speech bubble.
+If a file is missing, Santa falls back to the browser voice.
