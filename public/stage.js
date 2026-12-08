@@ -77,7 +77,13 @@
     Party.niceAdd(p.name, p.team);
     // after a drumroll the name was just revealed, so skip the "we have a winner" intro
     const text = [cmd.reveal ? '' : fill(cmd.intro, first), `${p.name}!`, fill(p.script, first), fill(cmd.outro, first)].filter(Boolean).join(' ');
-    const opts = { name: p.name, onDone: () => { FX.celebrate(); backToIdle(12000); } };
+    let ttsText = text;
+    if (p.ttsName) {
+      const ttsFirst = p.ttsName.split(' ')[0];
+      const rep = (s, from, to) => from && to && from !== to ? s.replace(new RegExp(`\\b${from.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'gi'), to) : s;
+      ttsText = rep(rep(text, p.name, p.ttsName), first, ttsFirst);
+    }
+    const opts = { name: p.name, ttsText, onDone: () => { FX.celebrate(); backToIdle(12000); } };
     // if this person has a recorded voice file, play that; otherwise use the browser voice
     const myShow = Party.bump();
     setTimeout(() => { if (Party.bump() - 1 !== myShow) return; p.audio ? Santa.playAudio(p.audio, text, opts) : Santa.say(text, opts); }, cmd.reveal ? 900 : 1300);
@@ -147,48 +153,48 @@
   connect();
 
   // ---------- start overlay & voice ----------
+  const DEFAULT_GEMINI_VOICE = 'gemini:en-in-podcaster-1';
   const sel = document.createElement('select'); // voice is chosen from the admin page
   function loadSaved() {
-    try { const v = JSON.parse(localStorage.getItem('santaVoiceSettings2') || 'null'); if (v) return v; } catch {}
-    try { const n = localStorage.getItem('santaVoice'); if (n) return { name: n }; } catch {}
+    try { const v = JSON.parse(localStorage.getItem('santaVoiceSettings4') || 'null'); if (v && v.name) return v; } catch {}
     return null;
   }
   function currentVoice() {
     const t = Santa.tuning;
-    return { name: Santa.voice ? Santa.voice.name : '', pitch: t.pitch, rate: t.rate };
+    return { name: Santa.voiceName || DEFAULT_GEMINI_VOICE, pitch: t.pitch, rate: t.rate };
   }
   function applyVoice(v) {
     if (!v) return;
     if (v.name) Santa.setVoice(v.name);
     Santa.setTuning(+v.pitch, +v.rate);
     const cur = currentVoice();
-    try { localStorage.setItem('santaVoiceSettings2', JSON.stringify(cur)); } catch {}
+    try { localStorage.setItem('santaVoiceSettings4', JSON.stringify(cur)); } catch {}
     if (cur.name && [...sel.options].some((o) => o.value === cur.name)) sel.value = cur.name;
   }
   // tell the server which voices this browser has, so the admin can pick one
   function reportVoices() {
     const list = Santa.voices().map((v) => v.name);
-    if (!list.length) return;
     fetch('/api/command', { method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ type: 'voices', list, current: currentVoice() }) }).catch(() => {});
   }
   function fillVoices() {
     const vs = Santa.voices();
-    if (!vs.length) { sel.innerHTML = '<option>Default</option>'; return; }
     const def = Santa.pickDefaultVoice();
-    const savedV = loadSaved(); const saved = savedV && savedV.name;
-    sel.innerHTML = vs.filter((v) => /^en/i.test(v.lang)).concat(vs.filter((v) => !/^en/i.test(v.lang)))
-      .map((v) => `<option ${v.name === (saved || (def && def.name)) ? 'selected' : ''}>${v.name}</option>`).join('');
-    applyVoice({ ...(savedV || {}), name: sel.value });
+    const savedV = loadSaved();
+    const target = (savedV && savedV.name) || (window.SANTA_HOSTED ? (def && def.name) || '' : DEFAULT_GEMINI_VOICE);
+    sel.innerHTML = (window.SANTA_HOSTED ? '' : `<option value="${DEFAULT_GEMINI_VOICE}">Gemini Santa</option>`) +
+      vs.filter((v) => /^en/i.test(v.lang)).concat(vs.filter((v) => !/^en/i.test(v.lang)))
+        .map((v) => `<option value="${v.name}">${v.name}</option>`).join('');
+    applyVoice({ pitch: 1, rate: 1, ...(savedV || {}), name: target });
     reportVoices();
   }
   fillVoices();
   if (window.speechSynthesis) speechSynthesis.onvoiceschanged = fillVoices;
 
   document.getElementById('startBtn').onclick = () => {
-    applyVoice({ ...currentVoice(), name: sel.value });
+    applyVoice(currentVoice());
     reportVoices();
-    FX.unlockAudio(); Sound.unlock(); Party.setupQR();
+    FX.unlockAudio(); Sound.unlock(); Santa.unlock(); Party.setupQR();
     document.getElementById('start').classList.add('gone');
     started = true;
     Santa.jump(); Santa.wave(3000); FX.launch(undefined, true);

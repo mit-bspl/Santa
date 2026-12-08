@@ -73,15 +73,22 @@ body.talking #santaBody { animation: swayTalk 1.6s ease-in-out infinite; }
 #santaBody.jump { animation: jump .9s cubic-bezier(.3,1.5,.5,1) 2 !important; }
 @keyframes jump { 0%,100% { transform: translateY(0) scale(1,1);} 15% { transform: translateY(0) scale(1.08,.92);} 45% { transform: translateY(-60px) scale(.95,1.06);} 75% { transform: translateY(0) scale(1.06,.94);} }
 
-#armR { transform-box: view-box; transform-origin: 296px 318px; animation: armIdle 3s ease-in-out infinite; }
-@keyframes armIdle { 0%,100% { transform: rotate(40deg);} 50% { transform: rotate(32deg);} }
+#armR { transform-box: view-box; transform-origin: 278px 306px; animation: armIdle 3s ease-in-out infinite; }
+@keyframes armIdle { 0%,100% { transform: rotate(36deg);} 50% { transform: rotate(24deg);} }
 #armR.wave { animation: wave .45s ease-in-out infinite alternate; }
-@keyframes wave { from { transform: rotate(-18deg);} to { transform: rotate(14deg);} }
+@keyframes wave { from { transform: rotate(-16deg);} to { transform: rotate(14deg);} }
 body.talking #armR:not(.wave) { animation: gesture 1.8s ease-in-out infinite; }
-@keyframes gesture { 0%,100% { transform: rotate(30deg);} 40% { transform: rotate(-6deg);} 60% { transform: rotate(4deg);} }
+@keyframes gesture { 0%,100% { transform: rotate(26deg);} 40% { transform: rotate(-10deg);} 60% { transform: rotate(6deg);} }
 
-#armL { transform-box: view-box; transform-origin: 140px 300px; animation: belly 1s ease-in-out infinite; }
-@keyframes belly { 50% { transform: rotate(-4deg); } }
+#armL { transform-box: view-box; transform-origin: 142px 306px; animation: armIdleL 3s ease-in-out infinite; }
+@keyframes armIdleL { 0%,100% { transform: rotate(2deg);} 50% { transform: rotate(12deg);} }
+#armL.wave { animation: waveL .45s ease-in-out infinite alternate; }
+@keyframes waveL { from { transform: rotate(16deg);} to { transform: rotate(44deg);} }
+body.talking #armL:not(.wave) { animation: gestureL 1.8s ease-in-out infinite; }
+@keyframes gestureL { 0%,100% { transform: rotate(4deg);} 35% { transform: rotate(28deg);} 65% { transform: rotate(12deg);} 85% { transform: rotate(22deg);} }
+
+#santaBody.jump #armR { animation: wave .35s ease-in-out infinite alternate; }
+#santaBody.jump #armL { animation: waveL .35s ease-in-out infinite alternate; }
 
 #hat { transform-box: view-box; transform-origin: 210px 130px; }
 #pom { transform-box: view-box; transform-origin: 270px 80px; animation: pom 1.4s ease-in-out infinite; }

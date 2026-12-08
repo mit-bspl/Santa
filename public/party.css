@@ -84,8 +84,8 @@ body.showing .bubble { opacity: 0 !important; }
 body.dancing #santaBody { animation: dance .357s ease-in-out infinite alternate !important; }
 @keyframes dance { from { transform: rotate(-7deg) translateY(0) scale(1.03,.97); } to { transform: rotate(7deg) translateY(-22px) scale(.97,1.03); } }
 body.dancing #armR { animation: wave .18s ease-in-out infinite alternate !important; }
-body.dancing #armL { animation: armDance .357s ease-in-out infinite alternate; }
-@keyframes armDance { from { transform: rotate(10deg); } to { transform: rotate(-40deg); } }
+body.dancing #armL { animation: armDance .357s ease-in-out infinite alternate !important; }
+@keyframes armDance { from { transform: rotate(10deg); } to { transform: rotate(46deg); } }
 body.dancing #santaWrap { animation: shuffle 2.86s ease-in-out infinite; }
 @keyframes shuffle { 0%,100% { margin-left: 0; } 25% { margin-left: -6vw; } 75% { margin-left: 6vw; } }
 #dancers { position: fixed; bottom: 2vh; left: 56vw; right: 3vw; z-index: 4; display: flex; justify-content: space-around; font-size: 11vh;

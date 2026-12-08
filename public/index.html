@@ -43,36 +43,56 @@
           <linearGradient id="gGold" x1="0" y1="0" x2="1" y2="1">
             <stop offset="0" stop-color="#ffe27a"/><stop offset="1" stop-color="#d89a00"/>
           </linearGradient>
+          <linearGradient id="gBoot" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#4e4344"/><stop offset="1" stop-color="#241d1e"/>
+          </linearGradient>
         </defs>
 
-        <ellipse id="shadow" cx="210" cy="505" rx="130" ry="14" fill="rgba(0,0,0,.35)"/>
+        <ellipse id="shadow" cx="210" cy="511" rx="118" ry="9" fill="rgba(0,0,0,.35)"/>
 
         <g id="santaBody">
           <!-- legs / boots -->
-          <rect x="140" y="440" width="50" height="50" rx="10" fill="#8e0f16"/>
-          <rect x="230" y="440" width="50" height="50" rx="10" fill="#8e0f16"/>
-          <path d="M128 482 h70 a14 14 0 0 1 0 22 h-70 a14 14 0 0 1 0-22z" fill="#1d1d1d"/>
-          <path d="M222 482 h70 a14 14 0 0 1 0 22 h-70 a14 14 0 0 1 0-22z" fill="#1d1d1d"/>
-
-          <!-- left arm (viewer's left), resting on belly -->
-          <g id="armL">
-            <path d="M128 290 Q72 350 98 420 L132 410 Q116 360 152 320 Z" fill="url(#gSuit)"/>
-            <ellipse cx="112" cy="416" rx="24" ry="12" fill="url(#gFur)"/>
-            <circle cx="114" cy="434" r="19" fill="#1f8a43"/>
+          <rect x="150" y="456" width="44" height="28" rx="8" fill="url(#gSuit)"/>
+          <rect x="226" y="456" width="44" height="28" rx="8" fill="url(#gSuit)"/>
+          <g id="bootL">
+            <path d="M150 482 H194 V499 Q194 504 189 504 H128 C121 504 121 491 136 488 L150 484 Z" fill="url(#gBoot)"/>
+            <rect x="123" y="502" width="72" height="6" rx="3" fill="#a67240"/>
+            <ellipse cx="137" cy="494" rx="8" ry="3.2" transform="rotate(-14 137 494)" fill="#fff" opacity=".25"/>
+            <rect x="165" y="489" width="12" height="10" rx="2" fill="none" stroke="url(#gGold)" stroke-width="2.5"/>
+            <rect x="145" y="472" width="54" height="14" rx="7" fill="url(#gFur)"/>
+          </g>
+          <g id="bootR">
+            <path d="M270 482 H226 V499 Q226 504 231 504 H292 C299 504 299 491 284 488 L270 484 Z" fill="url(#gBoot)"/>
+            <rect x="225" y="502" width="72" height="6" rx="3" fill="#a67240"/>
+            <ellipse cx="283" cy="494" rx="8" ry="3.2" transform="rotate(14 283 494)" fill="#fff" opacity=".25"/>
+            <rect x="243" y="489" width="12" height="10" rx="2" fill="none" stroke="url(#gGold)" stroke-width="2.5"/>
+            <rect x="221" y="472" width="54" height="14" rx="7" fill="url(#gFur)"/>
           </g>
 
           <!-- belly / coat -->
-          <path d="M108 470 Q92 300 210 262 Q328 300 312 470 Z" fill="url(#gSuit)"/>
-          <rect x="196" y="270" width="28" height="190" fill="url(#gFur)"/>
-          <rect x="100" y="455" width="220" height="30" rx="15" fill="url(#gFur)"/>
+          <path d="M108 450 Q92 298 210 262 Q328 298 312 450 Z" fill="url(#gSuit)"/>
+          <rect x="196" y="270" width="28" height="172" fill="url(#gFur)"/>
+          <rect x="100" y="436" width="220" height="26" rx="13" fill="url(#gFur)"/>
           <rect x="102" y="378" width="216" height="30" rx="6" fill="#1b1b1b"/>
           <rect x="188" y="372" width="44" height="42" rx="6" fill="none" stroke="url(#gGold)" stroke-width="8"/>
           <circle cx="210" cy="330" r="5" fill="#1b1b1b"/>
-          <circle cx="210" cy="435" r="5" fill="#1b1b1b"/>
+          <circle cx="210" cy="422" r="5" fill="#1b1b1b"/>
+
+          <!-- left arm (viewer's left) -->
+          <g id="armL">
+            <circle cx="142" cy="306" r="18" fill="url(#gSuit)"/>
+            <path d="M132 294 Q72 340 86 402 L118 396 Q108 350 154 316 Z" fill="url(#gSuit)"/>
+            <ellipse cx="102" cy="400" rx="22" ry="11" transform="rotate(-12 102 400)" fill="url(#gFur)"/>
+            <g id="mittenL">
+              <ellipse cx="104" cy="422" rx="18" ry="21" fill="#1f8a43"/>
+              <ellipse cx="122" cy="414" rx="7" ry="10" transform="rotate(28 122 414)" fill="#1f8a43"/>
+            </g>
+          </g>
 
           <!-- right arm (viewer's right), waves -->
           <g id="armR">
-            <path d="M288 300 Q338 262 350 205 L384 216 Q372 290 300 336 Z" fill="url(#gSuit)"/>
+            <circle cx="278" cy="306" r="18" fill="url(#gSuit)"/>
+            <path d="M270 322 Q336 276 350 206 L384 216 Q368 296 286 334 Z" fill="url(#gSuit)"/>
             <ellipse cx="368" cy="208" rx="26" ry="13" transform="rotate(18 368 208)" fill="url(#gFur)"/>
             <g id="mitten">
               <ellipse cx="374" cy="184" rx="20" ry="24" fill="#1f8a43"/>
@@ -117,9 +137,15 @@
               <circle cx="180" cy="290" r="22" fill="#fff"/><circle cx="240" cy="290" r="22" fill="#fff"/>
               <circle cx="210" cy="306" r="22" fill="#f3f6fa"/>
               <!-- mouth -->
+              <clipPath id="mouthClip">
+                <ellipse id="mouthClipShape" cx="210" cy="233" rx="18" ry="2.2"/>
+              </clipPath>
               <g id="mouth">
-                <ellipse id="mouthOpen" cx="210" cy="234" rx="17" ry="4" fill="#6b0f1a"/>
-                <ellipse id="tongue" cx="210" cy="240" rx="10" ry="0" fill="#ff6f7f"/>
+                <ellipse id="mouthOpen" cx="210" cy="233" rx="18" ry="2.2" fill="#5a0a14" stroke="#d98878" stroke-width="1.2"/>
+                <g clip-path="url(#mouthClip)">
+                  <rect id="teeth" x="194" y="223" width="32" height="7" rx="3.5" fill="#fff9f2"/>
+                  <ellipse id="tongue" cx="210" cy="243" rx="11" ry="7" fill="#ff6f7f"/>
+                </g>
               </g>
               <!-- mustache -->
               <g id="stache">

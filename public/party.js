@@ -31,11 +31,13 @@ const Party = (() => {
     const list = []; for (let i = 0; i < 34; i++) list.push(pool.length ? pick(pool) : name);
     list.push(name);
     strip.innerHTML = list.map((n) => `<div>${esc(n)}</div>`).join('');
+    strip.style.transform = 'translateY(0)';
     banner.classList.add('away'); slot.classList.remove('hidden', 'landed');
     Santa.stop(); Santa.say(SantaLines.pick('drumroll'), {});
     const stopRoll = Sound.drumroll(4.6);
-    const rowH = strip.firstChild.getBoundingClientRect().height;
-    const total = (list.length - 1) * rowH, dur = 4600, t0 = performance.now();
+    // Measure layout offsets instead of getBoundingClientRect(), because #slot's slotIn animation starts at scale(0.3).
+    const total = strip.lastElementChild.offsetTop - strip.firstElementChild.offsetTop;
+    const rowH = total / (list.length - 1), dur = 4600, t0 = performance.now();
     let lastRow = -1;
     await new Promise((resolve) => {
       function step(now) {
@@ -43,7 +45,7 @@ const Party = (() => {
         const p = Math.min(1, (now - t0) / dur);
         const e = 1 - Math.pow(1 - p, 3.2); // fast, then slowing down
         const y = e * total; strip.style.transform = `translateY(${-y}px)`;
-        const row = Math.floor(y / rowH); if (row !== lastRow) { lastRow = row; Sound.tick(); }
+        const row = rowH > 0 ? Math.floor(y / rowH) : 0; if (row !== lastRow) { lastRow = row; Sound.tick(); }
         p < 1 ? requestAnimationFrame(step) : resolve();
       }
       requestAnimationFrame(step);

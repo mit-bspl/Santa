@@ -138,17 +138,17 @@
   </section>
   <section class="voice">
     <h2>🎙️ Santa's voice</h2>
-    <select id="voiceSel"><option>Open the Santa screen to load voices…</option></select>
-    <label>Pitch <input id="pitch" type="range" min="0.1" max="1.5" step="0.05" value="0.75"><span class="val" id="pitchV">0.75</span></label>
-    <label>Speed <input id="rate" type="range" min="0.5" max="1.5" step="0.05" value="1.05"><span class="val" id="rateV">1.05</span></label>
+    <select id="voiceSel"><option value="gemini:en-in-podcaster-1">✨ Gemini Santa — Deep &amp; Jolly Indian (Primary)</option></select>
+    <label>Pitch <input id="pitch" type="range" min="0.1" max="1.5" step="0.05" value="1"><span class="val" id="pitchV">1.00</span></label>
+    <label>Speed <input id="rate" type="range" min="0.7" max="1.4" step="0.05" value="1"><span class="val" id="rateV">1.00</span></label>
     <div class="presets">
-      <button class="b-ghost" data-preset="0.75,1.05">Excited Santa</button>
-      <button class="b-ghost" data-preset="0.55,0.95">Deep Santa</button>
-      <button class="b-ghost" data-preset="1.1,1.1">Jolly Elf</button>
-      <button class="b-ghost" data-preset="1,1">Normal</button>
+      <button class="b-ghost" data-preset="1,1">Natural Santa</button>
+      <button class="b-ghost" data-preset="0.85,1.05">Excited Santa</button>
+      <button class="b-ghost" data-preset="0.65,0.92">Deep Santa</button>
+      <button class="b-ghost" data-preset="1.15,1.1">Jolly Elf</button>
     </div>
     <button class="b-green" id="testVoice">🔊 Apply &amp; test</button>
-    <p class="note">Voices come from the browser on the Santa screen. Changes apply to the Santa screen right away.</p>
+    <p class="note">Primary voice uses Gemini AI (<code>gemini-3.8-flash-tts</code>, Indian English <code>en-IN</code>) for a natural Indian Santa accent and accurate name pronunciation. Browser voices below work as offline fallback.</p>
   </section>
   <div id="grid" class="grid"></div>
 
@@ -191,6 +191,10 @@
       <label style="flex:2 1 220px">Name *<input type="text" id="fName" required maxlength="80" placeholder="e.g. Neha Kapoor"></label>
       <label style="flex:1 1 150px">Team<input type="text" id="fTeam" maxlength="60" placeholder="e.g. Engineering"></label>
     </div>
+    <label>Pronunciation hint for speech (optional)
+      <input type="text" id="fTtsName" maxlength="120" placeholder="e.g. phonetic or Devanagari spelling if Santa mispronounces their name">
+      <span class="hint">Only sent to Santa's voice; the screen still displays their normal name.</span>
+    </label>
     <label>Santa's script for this person *
       <textarea id="fScript" required maxlength="3000" placeholder="Neha, my elves tell me you…"></textarea>
       <span class="hint">Santa automatically says the intro and the winner's full name before this, and the ending after it.</span>
@@ -358,6 +362,7 @@
     removeAudio = false;
     $('dlgTitle').textContent = p ? 'Edit ' + p.name : 'Add person';
     $('fId').value = p ? p.id : ''; $('fName').value = p ? p.name : ''; $('fTeam').value = p ? p.team || '' : '';
+    $('fTtsName').value = p ? p.ttsName || '' : '';
     $('fScript').value = p ? p.script : ''; $('fAudio').value = '';
     $('delBtn').style.display = p ? '' : 'none';
     showAudio(p);
@@ -369,7 +374,7 @@
     e.preventDefault();
     const btn = $('saveBtn'); btn.disabled = true; btn.textContent = 'Saving…';
     try {
-      const { person } = await post('/api/people/save', { id: $('fId').value, name: $('fName').value, team: $('fTeam').value, script: $('fScript').value, removeAudio });
+      const { person } = await post('/api/people/save', { id: $('fId').value, name: $('fName').value, team: $('fTeam').value, ttsName: $('fTtsName').value, script: $('fScript').value, removeAudio });
       const f = $('fAudio').files[0];
       if (f) {
         const ext = (f.name.split('.').pop() || '').toLowerCase();
@@ -412,7 +417,11 @@
     const key = JSON.stringify(m.voices || []);
     if (key !== voiceKey && m.voices && m.voices.length) {
       voiceKey = key;
-      vSel.innerHTML = m.voices.map((n) => `<option>${esc(n)}</option>`).join('');
+      vSel.innerHTML = m.voices.map((v) => {
+        const id = typeof v === 'string' ? v : v.id;
+        const label = typeof v === 'string' ? v : v.label;
+        return `<option value="${esc(id)}">${esc(label)}</option>`;
+      }).join('');
     }
     if (m.voiceSettings && Date.now() - touched > 1500) { // don't fight the admin while they're adjusting
       const v = m.voiceSettings;

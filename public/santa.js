@@ -5,8 +5,10 @@ const Santa = (() => {
   const pupils = [...svg.querySelectorAll('.pupil')];
   const lids = [...svg.querySelectorAll('.lid')];
   const mouthOpen = document.getElementById('mouthOpen');
+  const mouthClip = document.getElementById('mouthClipShape');
   const tongue = document.getElementById('tongue');
   const stache = document.getElementById('stache');
+  const armL = document.getElementById('armL');
   const armR = document.getElementById('armR');
   const body = document.getElementById('santaBody');
   const hat = document.getElementById('hat');
@@ -52,21 +54,43 @@ const Santa = (() => {
   let talking = false, mouthVal = 0, mouthTarget = 0, mouthNext = 0, pulse = 0;
   let analyser = null, abuf = null;
   function updateMouth(now) {
+    let target = 0;
     if (talking && analyser) {
       analyser.getByteTimeDomainData(abuf);
-      let sum = 0; for (let i = 0; i < abuf.length; i++) { const v = (abuf[i] - 128) / 128; sum += v * v; }
-      mouthTarget = Math.min(1, Math.sqrt(sum / abuf.length) * 5.5);
+      let sum = 0;
+      for (let i = 0; i < abuf.length; i++) {
+        const v = (abuf[i] - 128) / 128;
+        sum += v * v;
+      }
+      const rms = Math.sqrt(sum / abuf.length);
+      // Silence gate snaps pauses between words/sentences cleanly closed
+      const gated = Math.max(0, rms - 0.022);
+      target = Math.min(1, Math.pow(gated * 7.2, 0.8));
     } else if (talking) {
-      if (now > mouthNext) { mouthTarget = Math.random() < 0.18 ? 0.05 : 0.3 + Math.random() * 0.7; mouthNext = now + 70 + Math.random() * 90; }
-    } else mouthTarget = 0;
-    const t = Math.max(mouthTarget, pulse);
-    pulse *= 0.85;
-    mouthVal += (t - mouthVal) * 0.35;
-    mouthOpen.setAttribute('ry', (3 + mouthVal * 15).toFixed(2));
-    mouthOpen.setAttribute('cy', (234 + mouthVal * 6).toFixed(2));
-    tongue.setAttribute('ry', (mouthVal * 6).toFixed(2));
-    tongue.setAttribute('cy', (238 + mouthVal * 12).toFixed(2));
-    stache.setAttribute('transform', `translate(0 ${(-mouthVal * 3).toFixed(2)})`);
+      // Fallback open/close syllable rhythm when AnalyserNode isn't available
+      if (now > mouthNext) {
+        const isOpen = mouthTarget > 0.25;
+        mouthTarget = isOpen ? 0.02 : 0.45 + Math.random() * 0.55;
+        mouthNext = now + (isOpen ? 65 + Math.random() * 55 : 85 + Math.random() * 75);
+      }
+      target = Math.max(mouthTarget, pulse);
+    }
+    pulse *= 0.78;
+    const speed = target > mouthVal ? 0.52 : 0.34;
+    mouthVal += (target - mouthVal) * speed;
+    if (!talking && mouthVal < 0.01) mouthVal = 0;
+
+    const rx = (18 - mouthVal * 2.5).toFixed(2);
+    const ry = (2.2 + mouthVal * 13.8).toFixed(2);
+    const cy = (233 + mouthVal * 7).toFixed(2);
+    mouthOpen.setAttribute('rx', rx);
+    mouthOpen.setAttribute('ry', ry);
+    mouthOpen.setAttribute('cy', cy);
+    mouthClip.setAttribute('rx', rx);
+    mouthClip.setAttribute('ry', ry);
+    mouthClip.setAttribute('cy', cy);
+    tongue.setAttribute('cy', (243 + mouthVal * 7).toFixed(2));
+    stache.setAttribute('transform', `translate(0 ${(-mouthVal * 3.5).toFixed(2)})`);
   }
 
   function tick(now) {
@@ -89,7 +113,12 @@ const Santa = (() => {
   // ---------- actions ----------
   function wave(ms = 2500) {
     armR.classList.add('wave');
-    clearTimeout(wave._t); wave._t = setTimeout(() => armR.classList.remove('wave'), ms);
+    armL.classList.add('wave');
+    clearTimeout(wave._t);
+    wave._t = setTimeout(() => {
+      armR.classList.remove('wave');
+      armL.classList.remove('wave');
+    }, ms);
   }
   function jump() {
     body.classList.remove('jump'); void body.getBoundingClientRect(); body.classList.add('jump');
@@ -97,16 +126,30 @@ const Santa = (() => {
   }
 
   // ---------- speech ----------
-  let voice = null, runId = 0, pitch = 0.75, rate = 1.05;
+  const DEFAULT_GEMINI = 'gemini:en-in-podcaster-1';
+  let voice = null, geminiVoice = 'en-in-podcaster-1', voiceName = DEFAULT_GEMINI, runId = 0, pitch = 1, rate = 1;
+  let ttsAbort = null, curBlobUrl = null;
   const synth = window.speechSynthesis;
   function voices() { return synth ? synth.getVoices() : []; }
   function pickDefaultVoice() {
     const vs = voices().filter((v) => /^en/i.test(v.lang));
-    const prefs = [/Daniel/i, /Google UK English Male/i, /Microsoft (Guy|Ryan|David|Mark)/i, /Alex/i, /Fred/i, /Arthur/i, /Male/i, /Rishi/i];
-    for (const re of prefs) { const v = vs.find((x) => re.test(x.name)); if (v) return v; }
+    const prefs = [/en-IN/i, /Rishi/i, /Prabhat/i, /Neerja/i, /Daniel/i, /Google UK English Male/i, /Microsoft (Guy|Ryan|David|Mark)/i, /Alex/i, /Fred/i, /Arthur/i, /Male/i];
+    for (const re of prefs) { const v = vs.find((x) => re.test(x.name) || re.test(x.lang)); if (v) return v; }
     return vs[0] || voices()[0] || null;
   }
-  function setVoice(name) { voice = voices().find((v) => v.name === name) || pickDefaultVoice(); }
+  function setVoice(name) {
+    if (typeof name === 'string' && name.startsWith('gemini:')) {
+      geminiVoice = name.slice(7) || 'en-in-podcaster-1';
+      voiceName = 'gemini:' + geminiVoice;
+      voice = null;
+      return;
+    }
+    if (name) {
+      geminiVoice = null;
+      voice = voices().find((v) => v.name === name) || pickDefaultVoice();
+      voiceName = voice ? voice.name : name;
+    }
+  }
   function setTuning(p, r) { if (p > 0) pitch = Math.min(2, p); if (r > 0) rate = Math.min(2, r); }
 
   function esc(s) { return s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
@@ -137,7 +180,7 @@ const Santa = (() => {
       const n = +el.dataset.i;
       el.classList.toggle('said', n < i); el.classList.toggle('now', n === i); el.classList.toggle('todo', n > i);
     });
-    pulse = 1;
+    if (!analyser) pulse = 1;
   }
 
   function speakSentence(s, id) {
@@ -178,9 +221,15 @@ const Santa = (() => {
     });
   }
 
-  async function say(text, { name = '', onDone } = {}) {
-    const id = ++runId;
+  function cancelSpeech() {
+    if (ttsAbort) { ttsAbort.abort(); ttsAbort = null; }
+    if (curAudio) { curAudio.pause(); curAudio = null; }
+    if (curBlobUrl) { URL.revokeObjectURL(curBlobUrl); curBlobUrl = null; }
+    analyser = null;
     if (synth) synth.cancel();
+  }
+
+  async function sayBrowser(text, { name = '', onDone } = {}, id) {
     const plan = build(text, name);
     bubble.classList.remove('hidden');
     document.body.classList.add('talking');
@@ -200,14 +249,63 @@ const Santa = (() => {
     if (onDone) onDone();
   }
 
-  // Play a recorded voice file (e.g. made with ElevenLabs) with the mouth following the sound
-  let actx = null, curAudio = null;
-  function playAudio(url, text, { name = '', onDone } = {}) {
+  async function say(text, { name = '', ttsText = '', onDone } = {}) {
     const id = ++runId;
-    if (synth) synth.cancel();
-    if (curAudio) { curAudio.pause(); curAudio = null; }
+    cancelSpeech();
+    if (!text || !String(text).trim()) { if (onDone) onDone(); return; }
+    const spoken = String(ttsText || text).trim();
+    if (geminiVoice && !window.SANTA_HOSTED) {
+      const ac = new AbortController();
+      ttsAbort = ac;
+      const timer = setTimeout(() => ac.abort(), 16000);
+      try {
+        const r = await fetch('/api/tts', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text: spoken, voice: geminiVoice }),
+          signal: ac.signal,
+        });
+        clearTimeout(timer);
+        if (id !== runId) return;
+        if (r.ok) {
+          const blob = await r.blob();
+          if (id !== runId) return;
+          const blobUrl = URL.createObjectURL(blob);
+          playAudio(blobUrl, text, {
+            name,
+            onDone,
+            playbackRate: rate,
+            revokeUrl: true,
+            onError: () => { if (id === runId) sayBrowser(text, { name, onDone }, id); },
+          }, id);
+          return;
+        }
+      } catch (err) {
+        clearTimeout(timer);
+        if (id !== runId) return;
+        console.warn('Gemini TTS failed, falling back to browser voice:', err);
+      }
+      if (id !== runId) return;
+    }
+    return sayBrowser(text, { name, onDone }, id);
+  }
+
+  // Play a recorded voice file (e.g. Gemini TTS or ElevenLabs mp3) with the mouth following the sound
+  let actx = null, curAudio = null;
+  function unlock() {
+    try {
+      actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+      if (actx.state === 'suspended') actx.resume();
+    } catch {}
+  }
+  function playAudio(url, text, { name = '', onDone, onError, playbackRate = 1, revokeUrl = false } = {}, existingId) {
+    const id = existingId != null ? existingId : ++runId;
+    if (existingId == null) cancelSpeech();
+    if (revokeUrl) curBlobUrl = url;
     const plan = build(text, name);
     const audio = new Audio(url); curAudio = audio;
+    audio.playbackRate = Math.max(0.7, Math.min(1.4, playbackRate || 1));
+    if ('preservesPitch' in audio) audio.preservesPitch = true;
     try {
       actx = actx || new (window.AudioContext || window.webkitAudioContext)();
       if (actx.state === 'suspended') actx.resume();
@@ -219,9 +317,10 @@ const Santa = (() => {
     const weights = []; let totalW = 0;
     bubbleText.querySelectorAll('.w').forEach((el) => { const w = el.textContent.length + 2; weights.push(w); totalW += w; });
     let hl = null;
+    const release = () => { if (revokeUrl && curBlobUrl === url) { URL.revokeObjectURL(url); curBlobUrl = null; } };
     const end = () => {
       if (id !== runId) return;
-      clearInterval(hl); mark(plan.total); talking = false; analyser = null;
+      clearInterval(hl); mark(plan.total); talking = false; analyser = null; curAudio = null; release();
       document.body.classList.remove('talking'); wave(1800); if (onDone) onDone();
     };
     audio.onplay = () => {
@@ -234,15 +333,19 @@ const Santa = (() => {
       }, 80);
     };
     audio.onended = end;
-    audio.onerror = () => { if (id !== runId) return; console.warn('Audio failed, using browser voice:', url); say(text, { name, onDone }); };
+    audio.onerror = () => {
+      if (id !== runId) return;
+      clearInterval(hl); talking = false; analyser = null; curAudio = null; release();
+      if (onError) return onError();
+      console.warn('Audio failed, using browser voice:', url);
+      sayBrowser(text, { name, onDone }, id);
+    };
     audio.play().catch(() => audio.onerror());
   }
 
   function stop() {
     runId++;
-    if (curAudio) { curAudio.pause(); curAudio = null; }
-    analyser = null;
-    if (synth) synth.cancel();
+    cancelSpeech();
     talking = false;
     document.body.classList.remove('talking');
     bubble.classList.add('hidden');
@@ -250,6 +353,6 @@ const Santa = (() => {
   function hideBubble() { bubble.classList.add('hidden'); }
 
   function setDancing(on) { dancing = !!on; }
-  return { say, playAudio, stop, wave, jump, hideBubble, setDancing, voices, setVoice, setTuning, pickDefaultVoice,
-    get voice() { return voice; }, get tuning() { return { pitch, rate }; } };
+  return { say, playAudio, stop, wave, jump, unlock, hideBubble, setDancing, voices, setVoice, setTuning, pickDefaultVoice,
+    get voice() { return voice; }, get voiceName() { return voiceName; }, get tuning() { return { pitch, rate }; } };
 })();
