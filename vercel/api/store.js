@@ -82,6 +82,8 @@ export async function POST(request) {
         person = { id }; data.people.push(person);
       }
       person.name = name; person.team = clean(b.team, 60); person.script = script;
+      const ttsName = clean(b.ttsName, 120);
+      if (ttsName) person.ttsName = ttsName; else delete person.ttsName;
       let oldAudio = null;
       if (b.removeAudio && person.audio) { oldAudio = audioPath(person.audio); delete person.audio; }
       await save(data, before);
