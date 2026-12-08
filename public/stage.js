@@ -156,7 +156,7 @@
   const DEFAULT_GEMINI_VOICE = 'gemini:en-in-podcaster-1';
   const sel = document.createElement('select'); // voice is chosen from the admin page
   function loadSaved() {
-    try { const v = JSON.parse(localStorage.getItem('santaVoiceSettings4') || 'null'); if (v && v.name) return v; } catch {}
+    try { const v = JSON.parse(localStorage.getItem('santaVoiceSettings5') || 'null'); if (v && v.name) return v; } catch {}
     return null;
   }
   function currentVoice() {
@@ -168,7 +168,7 @@
     if (v.name) Santa.setVoice(v.name);
     Santa.setTuning(+v.pitch, +v.rate);
     const cur = currentVoice();
-    try { localStorage.setItem('santaVoiceSettings4', JSON.stringify(cur)); } catch {}
+    try { localStorage.setItem('santaVoiceSettings5', JSON.stringify(cur)); } catch {}
     if (cur.name && [...sel.options].some((o) => o.value === cur.name)) sel.value = cur.name;
   }
   // tell the server which voices this browser has, so the admin can pick one
@@ -181,8 +181,8 @@
     const vs = Santa.voices();
     const def = Santa.pickDefaultVoice();
     const savedV = loadSaved();
-    const target = (savedV && savedV.name) || (window.SANTA_HOSTED ? (def && def.name) || '' : DEFAULT_GEMINI_VOICE);
-    sel.innerHTML = (window.SANTA_HOSTED ? '' : `<option value="${DEFAULT_GEMINI_VOICE}">Gemini Santa</option>`) +
+    const target = (savedV && savedV.name) || DEFAULT_GEMINI_VOICE;
+    sel.innerHTML = `<option value="${DEFAULT_GEMINI_VOICE}">Gemini Santa</option>` +
       vs.filter((v) => /^en/i.test(v.lang)).concat(vs.filter((v) => !/^en/i.test(v.lang)))
         .map((v) => `<option value="${v.name}">${v.name}</option>`).join('');
     applyVoice({ pitch: 1, rate: 1, ...(savedV || {}), name: target });

@@ -254,7 +254,7 @@ const Santa = (() => {
     cancelSpeech();
     if (!text || !String(text).trim()) { if (onDone) onDone(); return; }
     const spoken = String(ttsText || text).trim();
-    if (geminiVoice && !window.SANTA_HOSTED) {
+    if (geminiVoice) {
       const ac = new AbortController();
       ttsAbort = ac;
       const timer = setTimeout(() => ac.abort(), 16000);

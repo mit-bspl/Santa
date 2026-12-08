@@ -17,6 +17,18 @@
   const load = (k, d) => { try { const v = localStorage.getItem(KEY + k); return v ? JSON.parse(v) : d; } catch { return d; } };
   const save = (k, v) => { try { localStorage.setItem(KEY + k, JSON.stringify(v)); } catch {} };
 
+  // Gemini voices are made by the /api/tts function (needs GEMINI_API_KEY on Vercel); browser voices are the fallback
+  const GEMINI_VOICES = [
+    { id: 'gemini:en-in-podcaster-1', label: '✨ Gemini Santa — Deep & Jolly Indian (Primary)' },
+    { id: 'gemini:en-in-tutor-8', label: '✨ Gemini Santa — Warm Indian Mentor' },
+    { id: 'gemini:en-in-storyteller-7', label: '✨ Gemini Santa — Indian Storyteller' },
+    { id: 'gemini:en-in-tutor-10', label: '✨ Gemini Santa — Cheerful Indian Host' },
+    { id: 'gemini:en-in-training-12', label: '✨ Gemini Santa — Gentle Elder Indian' },
+    { id: 'gemini:en-us-podcaster-1', label: '✨ Gemini Santa — Deep & Jolly (US)' },
+    { id: 'gemini:Fenrir', label: '✨ Gemini Santa — High Energy (US)' },
+  ];
+  const DEFAULT_VOICE = { name: GEMINI_VOICES[0].id, pitch: 1, rate: 1 };
+
   const realFetch = window.fetch.bind(window);
   async function getPeople() {
     const r = await realFetch('/api/store?op=people', { cache: 'no-store' });
@@ -37,7 +49,8 @@
     const all = [...peers.values()];
     if (myRole) all.push({ role: myRole });
     for (const p of all) p.role === 'stage' ? stages++ : admins++;
-    return { type: 'status', stages, admins, announced: load('announced', []), voices: load('voices', []), voiceSettings: load('voiceSettings', null) };
+    const browser = load('voices', []).filter((n) => typeof n === 'string').map((n) => ({ id: n, label: 'Browser: ' + n }));
+    return { type: 'status', stages, admins, announced: load('announced', []), voices: [...GEMINI_VOICES, ...browser], voiceSettings: load('voiceSettings2', DEFAULT_VOICE) };
   }
   function emitLocal(ev) { const data = JSON.stringify(ev); sources.forEach((s) => s.onmessage && s.onmessage({ data })); }
   function broadcast(ev) { chan.postMessage({ ev }); emitLocal(ev); }
@@ -76,6 +89,7 @@
     if (url.origin !== location.origin || !url.pathname.startsWith('/api/')) return realFetch(input, init);
     const p = url.pathname;
 
+    if (p === '/api/tts') return realFetch(input, init); // real Vercel function
     if (p === '/api/people') {
       try { return ok(await getPeople()); } catch (e) { return ok({ error: e.message }, 500); }
     }
@@ -91,7 +105,6 @@
       const cmd = { ...body(init), at: Date.now() };
       if (cmd.type === 'voices') {
         save('voices', (cmd.list || []).slice(0, 300));
-        if (!load('voiceSettings', null) && cmd.current) save('voiceSettings', cmd.current);
         stateChanged(); return ok({ ok: true });
       }
       if (cmd.type === 'announce') {
@@ -102,7 +115,7 @@
         const a = new Set(load('announced', [])); a.add(person.id); save('announced', [...a]);
       }
       if (cmd.type === 'reset') save('announced', []);
-      if (cmd.type === 'voice') save('voiceSettings', { name: cmd.name, pitch: +cmd.pitch, rate: +cmd.rate });
+      if (cmd.type === 'voice') save('voiceSettings2', { name: cmd.name, pitch: +cmd.pitch, rate: +cmd.rate });
       broadcast(cmd); stateChanged();
       return ok({ ok: true });
     }
