@@ -42,7 +42,48 @@
     return r;
   }
 
+  // ---- live control across devices (via /api/live + Upstash Redis); null until we know it's available ----
+  let live = null; // { seq, state, stages, admins }
+  let liveKey = '';
+  async function liveSend(cmd) {
+    const r = await realFetch('/api/live?op=cmd', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cmd) });
+    if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || 'Could not reach Santa');
+  }
+  let pollN = 0, liveReadyDone;
+  const liveReady = new Promise((r) => { liveReadyDone = r; });
+  const whenLiveKnown = () => Promise.race([liveReady, new Promise((r) => setTimeout(r, 4000))]);
+  async function livePoll() {
+    try {
+      const withPeers = pollN++ % 3 === 0 || !live;
+      const q = `/api/live?op=poll&after=${live ? live.seq : -1}&id=${myId}&role=${myRole || 'admin'}${withPeers ? '&p=1' : ''}`;
+      const r = await realFetch(q, { cache: 'no-store' });
+      if (r.status === 503) { live = null; return false; } // Redis not connected: same-browser mode
+      if (!r.ok) return true;
+      const d = await r.json();
+      const first = !live;
+      live = live || { seq: d.seq, state: {}, stages: 0, admins: 0 };
+      if (d.state) live.state = d.state;
+      if (d.stages != null) { live.stages = d.stages; live.admins = d.admins; }
+      for (const c of d.cmds || []) if (c.seq > live.seq || first) emitLocal(c.cmd);
+      live.seq = Math.max(live.seq, d.seq);
+      const st = status(), key = JSON.stringify(st);
+      if (key !== liveKey) { liveKey = key; emitLocal(st); }
+      return true;
+    } catch { return true; }
+  }
+  setTimeout(async function loop() { // short delay so this page has said whether it's the stage or the admin
+    const on = await livePoll();
+    liveReadyDone();
+    if (on === false) return; // stay in BroadcastChannel mode
+    setTimeout(loop, 800);
+  }, 300);
+
   function status() {
+    if (live) {
+      const s = live.state || {};
+      const browser = (s.voices || []).filter((n) => typeof n === 'string').map((n) => ({ id: n, label: 'Browser: ' + n }));
+      return { type: 'status', stages: live.stages, admins: live.admins, announced: s.announced || [], voices: [...GEMINI_VOICES, ...browser], voiceSettings: s.voiceSettings || DEFAULT_VOICE, online: true };
+    }
     let stages = 0, admins = 0;
     const now = Date.now();
     for (const [id, p] of peers) if (now - p.seen > 6000) peers.delete(id);
@@ -53,7 +94,10 @@
     return { type: 'status', stages, admins, announced: load('announced', []), voices: [...GEMINI_VOICES, ...browser], voiceSettings: load('voiceSettings2', DEFAULT_VOICE) };
   }
   function emitLocal(ev) { const data = JSON.stringify(ev); sources.forEach((s) => s.onmessage && s.onmessage({ data })); }
-  function broadcast(ev) { chan.postMessage({ ev }); emitLocal(ev); }
+  function broadcast(ev) {
+    if (live) return liveSend(ev).then(() => { if (ev.type === 'people-updated') emitLocal(ev); }).catch(() => {});
+    chan.postMessage({ ev }); emitLocal(ev);
+  }
   function stateChanged() { chan.postMessage({ state: 1 }); emitLocal(status()); }
 
   chan.onmessage = (m) => {
@@ -94,8 +138,10 @@
       try { return ok(await getPeople()); } catch (e) { return ok({ error: e.message }, 500); }
     }
     if (p === '/api/people/save') return store('save', init);
+    if (p === '/api/command' || p === '/api/people/delete') await whenLiveKnown();
     if (p === '/api/people/delete') {
       const r = await store('delete', init);
+      if (r.ok && live) liveSend({ type: 'unannounce', id: body(init).id }).catch(() => {});
       if (r.ok) { save('announced', load('announced', []).filter((x) => x !== body(init).id)); stateChanged(); }
       return r;
     }
@@ -104,6 +150,7 @@
     if (p === '/api/command') {
       const cmd = { ...body(init), at: Date.now() };
       if (cmd.type === 'voices') {
+        if (live) { liveSend({ type: 'voices', list: cmd.list || [] }).catch(() => {}); return ok({ ok: true }); }
         save('voices', (cmd.list || []).slice(0, 300));
         stateChanged(); return ok({ ok: true });
       }
@@ -116,6 +163,10 @@
       }
       if (cmd.type === 'reset') save('announced', []);
       if (cmd.type === 'voice') save('voiceSettings2', { name: cmd.name, pitch: +cmd.pitch, rate: +cmd.rate });
+      if (live) {
+        try { await liveSend(cmd); } catch (e) { return ok({ error: e.message }, 502); }
+        return ok({ ok: true });
+      }
       broadcast(cmd); stateChanged();
       return ok({ ok: true });
     }
@@ -126,8 +177,11 @@
   if (/^\/admin/.test(location.pathname)) document.addEventListener('DOMContentLoaded', () => {
     const bar = document.createElement('div');
     bar.style.cssText = 'background:#ffd54a;color:#2a1408;padding:10px 16px;font-size:14px;text-align:center;font-weight:600';
-    bar.innerHTML = 'Online test version: open the <a href="/" target="_blank" style="color:#8e0f16">Santa screen</a> in another tab or window of <u>this same browser</u>. People, scripts and recordings you save are shared online with everyone who opens this admin page.';
+    const same = 'Online version: open the <a href="/" target="_blank" style="color:#8e0f16">Santa screen</a> in another tab or window of <u>this same browser</u>. People, scripts and recordings you save are shared online with everyone who opens this admin page.';
+    const any = 'Online version: open the <a href="/" target="_blank" style="color:#8e0f16">Santa screen</a> on any computer (for example the projector laptop) and control it from here. Everyone who opens this admin page shares the same people, scripts and controls.';
+    bar.innerHTML = same;
     document.body.prepend(bar);
+    const t = setInterval(() => { if (live) { bar.innerHTML = any; clearInterval(t); } }, 1000);
   });
 
   // "Download people.json" link on the admin page
