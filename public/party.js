@@ -28,16 +28,16 @@ const Party = (() => {
   async function reveal(name, names) {
     const id = ++showId;
     const pool = (names && names.length ? names : [name]).filter((n) => n !== name);
-    const list = []; for (let i = 0; i < 34; i++) list.push(pool.length ? pick(pool) : name);
+    const list = []; for (let i = 0; i < 20; i++) list.push(pool.length ? pick(pool) : name);
     list.push(name);
     strip.innerHTML = list.map((n) => `<div>${esc(n)}</div>`).join('');
     strip.style.transform = 'translateY(0)';
     banner.classList.add('away'); slot.classList.remove('hidden', 'landed');
     Santa.stop(); Santa.say(SantaLines.pick('drumroll'), {});
-    const stopRoll = Sound.drumroll(4.6);
+    const stopRoll = Sound.drumroll(2.1);
     // Measure layout offsets instead of getBoundingClientRect(), because #slot's slotIn animation starts at scale(0.3).
     const total = strip.lastElementChild.offsetTop - strip.firstElementChild.offsetTop;
-    const rowH = total / (list.length - 1), dur = 4600, t0 = performance.now();
+    const rowH = total / (list.length - 1), dur = 2100, t0 = performance.now();
     let lastRow = -1;
     await new Promise((resolve) => {
       function step(now) {
@@ -53,7 +53,7 @@ const Party = (() => {
     if (id !== showId) return false;
     Sound.crash(); slot.classList.add('landed'); document.body.classList.add('shake');
     setTimeout(() => document.body.classList.remove('shake'), 400);
-    await wait(900);
+    await wait(450);
     if (id !== showId) return false;
     slot.classList.add('hidden'); banner.classList.remove('away');
     return true;
@@ -66,21 +66,21 @@ const Party = (() => {
   async function openGift(prize, forName) {
     const id = ++showId; Santa.stop();
     gift.querySelector('.prize').textContent = prize;
-    gift.className = 'in'; document.body.classList.add('showing');
+    gift.className = 'in'; document.body.classList.add('showing', 'gifting');
     bigTitle("🎁 What's inside? 🎁", forName ? `A present for ${forName}…` : 'A present from Santa…');
     Sound.drumroll(3);
     await wait(500); if (id !== showId) return;
-    gift.classList.add('shake');
+    gift.classList.add('shake'); Santa.wave(2400);
     Santa.say(SantaLines.pick('giftAsk', { name: forName ? forName.split(' ')[0] : '', fullname: forName }), {});
     await wait(2700); if (id !== showId) return;
-    gift.classList.add('open'); Sound.crash(); Sound.whoosh();
+    gift.classList.add('open'); Sound.crash(); Sound.whoosh(); Santa.jump(); Santa.wave(3000);
     FX.confettiBurst(380, innerWidth * 0.66, innerHeight * 0.45);
     for (let i = 0; i < 4; i++) setTimeout(() => FX.launch(undefined, true), i * 300);
     bigTitle('🎁 ' + prize + ' 🎁', forName ? `🎅 Santa's gift for ${forName} 🎅` : '🎅 A gift from Santa 🎅');
     if (forName) niceAdd(forName, '🎁 ' + prize);
     Sound.applause(4);
     await wait(2600); if (id !== showId) return;
-    gift.className = 'hidden'; document.body.classList.remove('showing');
+    gift.className = 'hidden'; document.body.classList.remove('showing', 'gifting');
     await sayP(SantaLines.pick('giftReveal', { prize, name: forName ? forName.split(' ')[0] : '', fullname: forName }));
     return id === showId;
   }
@@ -264,7 +264,7 @@ const Party = (() => {
   }
 
   // ================= 9. Nice List winner wall =================
-  const nice = document.body.appendChild($(`<div id="nice" class="hidden"><div class="roll top"></div><h3>📜 Nice List</h3><ol></ol><div class="roll bot"></div></div>`));
+  const nice = document.body.appendChild($(`<div id="nice" class="hidden"><div class="roll top"></div><h3>📜 Winners List</h3><ol></ol><div class="roll bot"></div></div>`));
   const niceOl = nice.querySelector('ol');
   let niceList = [];
   try { niceList = JSON.parse(localStorage.getItem('santaNiceList') || '[]'); } catch {}
@@ -285,7 +285,7 @@ const Party = (() => {
   renderNice();
 
   function clearShow() {
-    ++showId; slot.classList.add('hidden'); gift.className = 'hidden'; wheel.className = 'hidden'; document.body.classList.remove('showing'); banner.classList.toggle('away', !timerEl.classList.contains('hidden'));
+    ++showId; slot.classList.add('hidden'); gift.className = 'hidden'; wheel.className = 'hidden'; document.body.classList.remove('showing', 'gifting'); banner.classList.toggle('away', !timerEl.classList.contains('hidden'));
   }
 
   return { reveal, openGift, spinWheel, startTimer, stopTimer, dance, joke, react, setupQR, setQR, niceAdd, niceClear, clearShow,

@@ -221,12 +221,24 @@ const Santa = (() => {
     });
   }
 
+  const activeAudios = new Set();
+  let curSource = null;
+  function killAudio(audio, src) {
+    if (audio) {
+      try { audio.muted = true; audio.volume = 0; audio.pause(); audio.removeAttribute('src'); audio.load(); } catch {}
+      activeAudios.delete(audio);
+    }
+    if (src) { try { src.disconnect(); } catch {} }
+  }
+
   function cancelSpeech() {
     if (ttsAbort) { ttsAbort.abort(); ttsAbort = null; }
-    if (curAudio) { curAudio.pause(); curAudio = null; }
+    for (const a of [...activeAudios]) killAudio(a);
+    curAudio = null;
+    if (curSource) { try { curSource.disconnect(); } catch {} curSource = null; }
+    if (analyser) { try { analyser.disconnect(); } catch {} analyser = null; }
     if (curBlobUrl) { URL.revokeObjectURL(curBlobUrl); curBlobUrl = null; }
-    analyser = null;
-    if (synth) synth.cancel();
+    if (synth) { try { synth.pause(); } catch {} synth.cancel(); }
   }
 
   async function sayBrowser(text, { name = '', onDone } = {}, id) {
@@ -247,6 +259,16 @@ const Santa = (() => {
     document.body.classList.remove('talking');
     wave(1800);
     if (onDone) onDone();
+  }
+
+  function prefetch(text) {
+    const spoken = String(text || '').trim();
+    if (!spoken || !geminiVoice) return;
+    fetch('/api/tts', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text: spoken, voice: geminiVoice }),
+    }).catch(() => {});
   }
 
   async function say(text, { name = '', ttsText = '', onDone } = {}) {
@@ -301,15 +323,17 @@ const Santa = (() => {
   function playAudio(url, text, { name = '', onDone, onError, playbackRate = 1, revokeUrl = false } = {}, existingId) {
     const id = existingId != null ? existingId : ++runId;
     if (existingId == null) cancelSpeech();
+    if (id !== runId) { if (revokeUrl) URL.revokeObjectURL(url); return; }
     if (revokeUrl) curBlobUrl = url;
     const plan = build(text, name);
-    const audio = new Audio(url); curAudio = audio;
+    const audio = new Audio(url); curAudio = audio; activeAudios.add(audio);
     audio.playbackRate = Math.max(0.7, Math.min(1.4, playbackRate || 1));
     if ('preservesPitch' in audio) audio.preservesPitch = true;
+    let src = null;
     try {
       actx = actx || new (window.AudioContext || window.webkitAudioContext)();
       if (actx.state === 'suspended') actx.resume();
-      const src = actx.createMediaElementSource(audio);
+      src = actx.createMediaElementSource(audio); curSource = src;
       analyser = actx.createAnalyser(); analyser.fftSize = 1024; abuf = new Uint8Array(analyser.fftSize);
       src.connect(analyser); analyser.connect(actx.destination);
     } catch { analyser = null; }
@@ -318,12 +342,21 @@ const Santa = (() => {
     bubbleText.querySelectorAll('.w').forEach((el) => { const w = el.textContent.length + 2; weights.push(w); totalW += w; });
     let hl = null;
     const release = () => { if (revokeUrl && curBlobUrl === url) { URL.revokeObjectURL(url); curBlobUrl = null; } };
+    const cleanup = () => {
+      clearInterval(hl);
+      killAudio(audio, src);
+      if (curAudio === audio) curAudio = null;
+      if (curSource === src) curSource = null;
+      analyser = null;
+      release();
+    };
     const end = () => {
-      if (id !== runId) return;
-      clearInterval(hl); mark(plan.total); talking = false; analyser = null; curAudio = null; release();
+      if (id !== runId) return cleanup();
+      mark(plan.total); talking = false; cleanup();
       document.body.classList.remove('talking'); wave(1800); if (onDone) onDone();
     };
     audio.onplay = () => {
+      if (id !== runId) return cleanup();
       bubble.classList.remove('hidden'); document.body.classList.add('talking'); talking = true; wave(2200);
       hl = setInterval(() => {
         if (id !== runId) return clearInterval(hl);
@@ -334,13 +367,13 @@ const Santa = (() => {
     };
     audio.onended = end;
     audio.onerror = () => {
-      if (id !== runId) return;
-      clearInterval(hl); talking = false; analyser = null; curAudio = null; release();
+      if (id !== runId) return cleanup();
+      talking = false; cleanup();
       if (onError) return onError();
       console.warn('Audio failed, using browser voice:', url);
       sayBrowser(text, { name, onDone }, id);
     };
-    audio.play().catch(() => audio.onerror());
+    audio.play().catch(() => { if (id !== runId) return cleanup(); audio.onerror(); });
   }
 
   function stop() {
@@ -353,6 +386,6 @@ const Santa = (() => {
   function hideBubble() { bubble.classList.add('hidden'); }
 
   function setDancing(on) { dancing = !!on; }
-  return { say, playAudio, stop, wave, jump, unlock, hideBubble, setDancing, voices, setVoice, setTuning, pickDefaultVoice,
+  return { say, playAudio, prefetch, stop, wave, jump, unlock, hideBubble, setDancing, voices, setVoice, setTuning, pickDefaultVoice,
     get voice() { return voice; }, get voiceName() { return voiceName; }, get tuning() { return { pitch, rate }; } };
 })();

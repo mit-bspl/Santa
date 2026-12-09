@@ -50,12 +50,12 @@
       title.appendChild(s);
     });
     setTimeout(() => title.querySelectorAll('.ch').forEach((c) => c.classList.add('done')), 1200 + name.length * 60);
-    subtitle.textContent = team ? `⭐ ${team} ⭐ is on the Nice List!` : '⭐ is on the Nice List! ⭐';
+    subtitle.textContent = team ? `⭐ ${team} ⭐ is on the Winners List!` : '⭐ is on the Winners List! ⭐';
   }
 
   // ---------- commands ----------
   const fill = (s, name) => (s || '').replace(/\{name\}/g, name);
-  let idleTimer = null;
+  let idleTimer = null, announceTimer = null;
   function backToIdle(ms = 9000) {
     clearTimeout(idleTimer);
     idleTimer = setTimeout(() => { Santa.hideBubble(); setIdleTitle(); FX.setIntensity(0.25); }, ms);
@@ -63,18 +63,10 @@
 
   async function announce(cmd) {
     clearTimeout(idleTimer);
+    clearTimeout(announceTimer);
     const p = cmd.person; const first = p.name.split(' ')[0];
     Party.clearShow(); Party.dance(false);
     Santa.stop();
-    if (cmd.reveal) { // drumroll + slot machine first
-      const landed = await Party.reveal(p.name, cmd.names);
-      if (!landed) return;
-    }
-    revealName(p.name, p.team);
-    FX.celebrate();
-    Sound.applause(6);
-    Santa.jump();
-    Party.niceAdd(p.name, p.team);
     // after a drumroll the name was just revealed, so skip the "we have a winner" intro
     const text = [cmd.reveal ? '' : fill(cmd.intro, first), `${p.name}!`, fill(p.script, first), fill(cmd.outro, first)].filter(Boolean).join(' ');
     let ttsText = text;
@@ -83,10 +75,20 @@
       const rep = (s, from, to) => from && to && from !== to ? s.replace(new RegExp(`\\b${from.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'gi'), to) : s;
       ttsText = rep(rep(text, p.name, p.ttsName), first, ttsFirst);
     }
+    if (cmd.reveal) { // drumroll + slot machine first; pre-warm TTS while spinning
+      if (!p.audio) Santa.prefetch(ttsText);
+      const landed = await Party.reveal(p.name, cmd.names);
+      if (!landed) return;
+    }
+    revealName(p.name, p.team);
+    FX.celebrate();
+    Sound.applause(6);
+    Santa.jump();
+    Party.niceAdd(p.name, p.team);
     const opts = { name: p.name, ttsText, onDone: () => { FX.celebrate(); backToIdle(12000); } };
     // if this person has a recorded voice file, play that; otherwise use the browser voice
     const myShow = Party.bump();
-    setTimeout(() => { if (Party.bump() - 1 !== myShow) return; p.audio ? Santa.playAudio(p.audio, text, opts) : Santa.say(text, opts); }, cmd.reveal ? 900 : 1300);
+    announceTimer = setTimeout(() => { if (Party.bump() - 1 !== myShow) return; p.audio ? Santa.playAudio(p.audio, text, opts) : Santa.say(text, opts); }, cmd.reveal ? 250 : 600);
   }
 
   function handle(cmd) {
@@ -104,8 +106,10 @@
         applyVoice(cmd);
         if (cmd.test) { clearTimeout(idleTimer); Santa.say(SantaLines.pick('voiceTest'), { onDone: () => backToIdle(5000) }); }
         break;
+      case 'stop-speech':
+        clearTimeout(announceTimer); Santa.stop(); break;
       case 'stop':
-        Party.clearShow(); Party.dance(false); Santa.stop(); setIdleTitle(); FX.setIntensity(0.25); break;
+        clearTimeout(announceTimer); Party.clearShow(); Party.dance(false); Santa.stop(); setIdleTitle(); FX.setIntensity(0.25); break;
       case 'reset': Party.niceClear(); break;
       case 'gift':
         clearTimeout(idleTimer); Party.clearShow(); Party.dance(false);
@@ -218,5 +222,5 @@
     if (e.key === 'h' || e.key === 'H') handle({ type: 'hoho' });
     if (e.key === ' ') { FX.launch(undefined, true); }
   });
-  addEventListener('click', (e) => { if (started && e.target.closest('#start') == null) FX.launch(e.clientX, true); });
+  addEventListener('click', (e) => { if (started && e.target.closest('#start, #nice') == null) FX.launch(e.clientX, true); });
 })();

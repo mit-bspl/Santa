@@ -16,7 +16,10 @@
   .status b { color: #7bffb0; } .status b.bad { color: #ff7b7b; }
   main { padding: 20px 24px; max-width: 1200px; margin: 0 auto; }
   .bar { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 18px; }
-  .bar input { flex: 1 1 240px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--text); font-size: 16px; }
+  .employees { margin-bottom: 22px; }
+  .emp-bar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 14px; }
+  .emp-bar h2 { margin: 0; font-size: 18px; }
+  .emp-bar input { flex: 1 1 240px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--text); font-size: 16px; }
   button { cursor: pointer; border: 0; border-radius: 12px; padding: 12px 16px; font-weight: 700; font-size: 15px; color: #fff; background: #2b3a86; transition: transform .1s, filter .2s; }
   button:hover { filter: brightness(1.15); } button:active { transform: scale(.96); }
   .b-red { background: var(--red); } .b-green { background: var(--green); } .b-gold { background: #c08a00; } .b-ghost { background: transparent; border: 1px solid var(--line); color: var(--muted); }
@@ -95,12 +98,18 @@
 </header>
 <main>
   <div class="bar">
-    <input id="q" placeholder="Search a winner by name or team…" autocomplete="off">
     <button class="b-green" data-cmd="hoho">🎅 Ho Ho Ho greeting</button>
     <button class="b-gold" data-cmd="fireworks">🎆 Fireworks</button>
-    <button class="b-ghost" data-cmd="stop">⏹ Stop Santa</button>
-    <button class="b-red" id="addBtn">➕ Add person</button>
+    <button class="b-ghost" data-cmd="stop">⏹ Stop All</button>
   </div>
+  <section class="employees">
+    <div class="emp-bar">
+      <h2>👥 Employees</h2>
+      <input id="q" placeholder="Search employee by name or team…" autocomplete="off">
+      <button class="b-red" id="addBtn">➕ Add person</button>
+    </div>
+    <div id="grid" class="grid"></div>
+  </section>
   <section class="party">
     <div class="pgroup">
       <h2>🎪 Show</h2>
@@ -150,7 +159,6 @@
     <button class="b-green" id="testVoice">🔊 Apply &amp; test</button>
     <p class="note">Primary voice uses Gemini AI (<code>gemini-3.8-flash-tts</code>, Indian English <code>en-IN</code>) for a natural Indian Santa accent and accurate name pronunciation. Browser voices below work as offline fallback.</p>
   </section>
-  <div id="grid" class="grid"></div>
 
   <details>
     <summary>💬 Make Santa say something custom</summary>
@@ -180,7 +188,7 @@
     <summary>⚙️ More</summary>
     <p style="color:var(--muted);font-size:14px">Everything you add or edit here is saved to <code>data/people.json</code> (the previous version is kept as <code>people.backup.json</code>).</p>
     <a href="/api/people" download="people.json"><button class="b-ghost" type="button">⬇️ Download people.json</button></a>
-    <button class="b-ghost" id="resetBtn">Clear "Announced" marks and the Nice List</button>
+    <button class="b-ghost" id="resetBtn">Clear "Announced" marks and the Winners List</button>
   </details>
 </main>
 <dialog id="dlg">
@@ -293,7 +301,7 @@
     sel.value = cur;
   }
   document.getElementById('sayBtn').onclick = () => { const t = document.getElementById('custom').value.trim(); if (t) send({ type: 'say', text: t }).then((ok) => ok && toast('Santa is speaking 💬')); };
-  document.getElementById('resetBtn').onclick = () => { liveId = null; send({ type: 'reset' }).then((ok) => ok && toast('Cleared marks and the Nice List')); };
+  document.getElementById('resetBtn').onclick = () => { liveId = null; send({ type: 'reset' }).then((ok) => ok && toast('Cleared marks and the Winners List')); };
   q.oninput = render;
 
   function loadPeople() {

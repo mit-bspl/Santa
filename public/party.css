@@ -48,6 +48,9 @@ body.showing .bubble { opacity: 0 !important; }
   background: #fffdf5; color: #b3121b; font-weight: 900; font-size: 4.6vh; padding: 1.4vh 2.4vw; border-radius: 18px; border: 5px solid #ffd54a;
   box-shadow: 0 10px 30px rgba(0,0,0,.5); transition: transform .7s cubic-bezier(.2,1.7,.4,1) .2s; }
 #gift.open .prize { transform: translate(-50%, -40%) scale(1); animation: float 2s ease-in-out infinite 1s; }
+body.gifting #santaWrap { transform: translateX(-62%); }
+body.gifting #santaBody { animation: giftPeek .55s ease-in-out infinite alternate; }
+@keyframes giftPeek { from { transform: rotate(-3deg) translateY(0); } to { transform: rotate(5deg) translateY(-10px); } }
 
 /* --- wheel --- */
 #wheel { position: fixed; left: 68vw; top: 58vh; transform: translate(-50%,-50%); z-index: 5; width: min(62vh, 42vw); height: min(62vh, 42vw); }
@@ -133,8 +136,10 @@ body.dancing #disco .ball { top: 4vh; }
 @keyframes unroll { from { transform: scaleY(.05); } }
 #nice .roll { height: 2vh; margin: 0 -.6vw; border-radius: 99px; background: linear-gradient(180deg, #c9a46a, #8a6532); box-shadow: 0 3px 6px rgba(0,0,0,.4); flex: none; }
 #nice .roll.top { margin-top: -1vh; } #nice .roll.bot { margin-bottom: -1vh; }
-#nice h3 { margin: 1vh 0 .5vh; text-align: center; font-size: 3vh; color: #b3121b; }
-#nice ol { margin: 0; padding: 0 1vw 1.5vh 2.6vw; overflow: hidden; font-size: 2.2vh; line-height: 1.35; }
+#nice h3 { margin: 1vh 0 .5vh; text-align: center; font-size: 3vh; color: #b3121b; flex: none; }
+#nice ol { margin: 0; padding: 0 1vw 1.5vh 2.6vw; overflow-y: auto; flex: 1; min-height: 0; font-size: 2.2vh; line-height: 1.35; scrollbar-width: thin; scrollbar-color: #c9a46a transparent; }
+#nice ol::-webkit-scrollbar { width: 6px; }
+#nice ol::-webkit-scrollbar-thumb { background: #c9a46a; border-radius: 99px; }
 #nice li { margin: .5vh 0; }
 #nice li b { display: block; } #nice li small { display: block; font-size: .75em; opacity: .7; }
 #nice li::marker { color: #b3121b; font-weight: 900; }
