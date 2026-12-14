@@ -129,8 +129,12 @@ body.dancing #disco .ball { top: 4vh; }
 #qr.small .qr-url { display: none; }
 #qr.big::before { content: "🎄 Join the party! 🎄"; display: block; font-weight: 900; color: #e2262f; font-size: 1.2em; margin-bottom: 1.5vh; }
 
+/* --- Brand logo --- */
+#brandLogo { position: fixed; left: 1.2vw; top: 6.5vh; height: 14vh; width: auto; max-width: 16vw; object-fit: contain;
+  z-index: 6; pointer-events: none; filter: drop-shadow(0 4px 12px rgba(0,0,0,.45)); }
+
 /* --- Nice List wall --- */
-#nice { position: fixed; left: 1.2vw; top: 17vh; width: 16vw; max-height: 52vh; z-index: 4; display: flex; flex-direction: column;
+#nice { position: fixed; left: 1.2vw; top: 23vh; width: 16vw; max-height: 48vh; z-index: 4; display: flex; flex-direction: column;
   background: linear-gradient(90deg, #f3e2b8, #fff6de 20%, #fff6de 80%, #f3e2b8); color: #3a1d00; border-radius: 6px;
   box-shadow: 0 12px 30px rgba(0,0,0,.5); animation: unroll .9s cubic-bezier(.3,1.3,.5,1); transform-origin: top; }
 @keyframes unroll { from { transform: scaleY(.05); } }
