@@ -88,15 +88,43 @@
   .line-item small { font-weight: 400; font-size: 12px; }
   .line-item textarea { margin: 0; min-height: 58px; resize: vertical; line-height: 1.4; font-family: inherit; }
   .err { background: #5a1520; border: 1px solid #ff7b7b; padding: 12px; border-radius: 12px; }
+  .locked { display: none !important; }
+  .auth-gate { position: fixed; inset: 0; display: grid; place-items: center; padding: 20px; z-index: 50;
+    background: radial-gradient(ellipse at top, #1b2660, var(--bg) 65%); }
+  .auth-card { width: min(400px, 94vw); background: var(--card); border: 1px solid var(--line); border-radius: 20px;
+    padding: 28px 24px; box-shadow: 0 30px 80px rgba(0,0,0,.6); display: flex; flex-direction: column; gap: 14px; text-align: center; }
+  .auth-card .logo { font-size: 46px; line-height: 1; }
+  .auth-card h2 { margin: 0; font-size: 22px; }
+  .auth-card p { margin: 0; font-size: 14px; color: var(--muted); }
+  .auth-pass { display: flex; gap: 8px; }
+  .auth-pass input { flex: 1; min-width: 0; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line);
+    background: #0d1330; color: var(--text); font-size: 16px; }
+  .auth-pass button { padding: 0 14px; background: transparent; border: 1px solid var(--line); color: var(--muted); }
+  .auth-err { color: #ff8b8b; font-size: 13px; min-height: 18px; }
+  .lock-btn { padding: 8px 12px; font-size: 13px; }
 </style>
 </head>
 <body>
-<header>
+<div id="authGate" class="auth-gate">
+  <form id="authForm" class="auth-card">
+    <div class="logo">🎅</div>
+    <h2>Santa Admin Login</h2>
+    <p>Enter the HR password to control Santa and manage winners.</p>
+    <div class="auth-pass">
+      <input type="password" id="authPass" placeholder="Enter password" autocomplete="current-password" required autofocus>
+      <button type="button" id="togglePass" title="Show/hide password">👁️</button>
+    </div>
+    <div id="authErr" class="auth-err"></div>
+    <button type="submit" class="b-red" id="authBtn">🔓 Unlock Admin</button>
+  </form>
+</div>
+<header class="locked">
   <span class="santa">🎅</span>
   <h1>Santa Admin</h1>
   <span class="status" id="status">connecting…</span>
+  <button class="b-ghost lock-btn" id="logoutBtn" type="button" title="Lock admin page">🔒 Lock</button>
 </header>
-<main>
+<main class="locked">
   <div class="bar">
     <button class="b-green" data-cmd="hoho">🎅 Ho Ho Ho greeting</button>
     <button class="b-gold" data-cmd="fireworks">🎆 Fireworks</button>
@@ -347,8 +375,6 @@
     } catch (err) { alert(err.message); }
   };
 
-  loadPeople();
-
   // ---------- add / edit people ----------
   const dlg = document.getElementById('dlg');
   const $ = (id) => document.getElementById(id);
@@ -439,17 +465,54 @@
   }
 
   const st = document.getElementById('status');
-  const es = new EventSource('/events?role=admin');
-  es.onerror = () => { st.innerHTML = '<b class="bad">● server offline</b>'; };
-  es.onmessage = (e) => {
-    const m = JSON.parse(e.data);
-    if (m.type === 'people-updated') { if (!dlg.open) loadPeople(); return; }
-    if (m.type !== 'status') return;
-    announced = new Set(m.announced);
-    syncVoice(m);
-    st.innerHTML = m.stages ? `<b>● ${m.stages} Santa screen${m.stages > 1 ? 's' : ''} live</b>` : '<b class="bad">● no Santa screen open</b> (open the stage page)';
-    render();
+  let adminStarted = false;
+  function startAdmin() {
+    if (adminStarted) return;
+    adminStarted = true;
+    loadPeople();
+    const es = new EventSource('/events?role=admin');
+    es.onerror = () => { st.innerHTML = '<b class="bad">● server offline</b>'; };
+    es.onmessage = (e) => {
+      const m = JSON.parse(e.data);
+      if (m.type === 'people-updated') { if (!dlg.open) loadPeople(); return; }
+      if (m.type !== 'status') return;
+      announced = new Set(m.announced);
+      syncVoice(m);
+      st.innerHTML = m.stages ? `<b>● ${m.stages} Santa screen${m.stages > 1 ? 's' : ''} live</b>` : '<b class="bad">● no Santa screen open</b> (open the stage page)';
+      render();
+    };
+  }
+
+  const gate = document.getElementById('authGate'), authForm = document.getElementById('authForm');
+  const authPass = document.getElementById('authPass'), authErr = document.getElementById('authErr'), authBtn = document.getElementById('authBtn');
+  const hdrEl = document.querySelector('header'), mainEl = document.querySelector('main');
+  function setLocked(locked) {
+    gate.classList.toggle('locked', !locked);
+    hdrEl.classList.toggle('locked', locked);
+    mainEl.classList.toggle('locked', locked);
+    if (!locked) startAdmin();
+    else { authPass.value = ''; authErr.textContent = ''; authPass.focus(); }
+  }
+  document.getElementById('togglePass').onclick = () => { authPass.type = authPass.type === 'password' ? 'text' : 'password'; };
+  document.getElementById('logoutBtn').onclick = async () => {
+    await fetch('/api/auth', { method: 'DELETE' }).catch(() => {});
+    setLocked(true);
   };
+  authForm.onsubmit = async (e) => {
+    e.preventDefault();
+    authErr.textContent = ''; authBtn.disabled = true; authBtn.textContent = 'Checking…';
+    try {
+      const r = await fetch('/api/auth', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: authPass.value }) });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok || !d.ok) { authErr.textContent = d.error || 'Incorrect password'; authPass.select(); return; }
+      setLocked(false);
+    } catch { authErr.textContent = 'Could not verify password. Please try again.'; }
+    finally { authBtn.disabled = false; authBtn.textContent = '🔓 Unlock Admin'; }
+  };
+  fetch('/api/auth', { cache: 'no-store' })
+    .then((r) => r.json())
+    .then((d) => setLocked(!(d && d.ok)))
+    .catch(() => setLocked(true));
 </script>
 </body>
 </html>

@@ -133,7 +133,7 @@
     if (url.origin !== location.origin || !url.pathname.startsWith('/api/')) return realFetch(input, init);
     const p = url.pathname;
 
-    if (p === '/api/tts') return realFetch(input, init); // real Vercel function
+    if (p === '/api/tts' || p === '/api/auth') return realFetch(input, init); // real Vercel functions
     if (p === '/api/people') {
       try { return ok(await getPeople()); } catch (e) { return ok({ error: e.message }, 500); }
     }

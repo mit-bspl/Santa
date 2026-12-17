@@ -23,6 +23,21 @@ function loadEnv() {
 loadEnv();
 
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY || '';
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'BeyonData@123';
+const AUTH_SECRET = process.env.AUTH_SECRET || ADMIN_PASSWORD + '-santa-session';
+const AUTH_COOKIE = 'santa_admin';
+const AUTH_TTL_MS = 12 * 60 * 60 * 1000;
+const sha = (s) => crypto.createHash('sha256').update(String(s || '')).digest();
+const signAuth = (exp) => crypto.createHmac('sha256', AUTH_SECRET).update(String(exp)).digest('hex');
+function isValidAdminCookie(req) {
+  const m = new RegExp(`(?:^|;\\s*)${AUTH_COOKIE}=([^;]+)`).exec(req.headers.cookie || '');
+  const token = m ? decodeURIComponent(m[1]) : '';
+  const [expStr, sig] = token.split('.');
+  const exp = Number(expStr);
+  if (!exp || !sig || Date.now() > exp) return false;
+  const a = Buffer.from(sig), b = Buffer.from(signAuth(exp));
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
 const GEMINI_MODELS = ['gemini-3.8-flash-tts', 'gemini-3.8-flash-lite-tts', 'gemini-2.5-flash-preview-tts'];
 const GEMINI_25_VOICE = 'Fenrir';
 const GEMINI_VOICES = [
@@ -351,6 +366,33 @@ const server = http.createServer(async (req, res) => {
       savePeople(data);
       return json(res, 200, { ok: true, audio: person.audio });
     } catch (e) { return json(res, 413, { error: e.message }); }
+  }
+
+  if (p === '/api/auth') {
+    if (req.method === 'GET') return json(res, 200, { ok: isValidAdminCookie(req) });
+    if (req.method === 'POST') {
+      const b = await readBody(req);
+      const pass = String(b.password || '');
+      if (!pass || !crypto.timingSafeEqual(sha(pass), sha(ADMIN_PASSWORD))) {
+        return json(res, 401, { ok: false, error: 'Incorrect password' });
+      }
+      const exp = Date.now() + AUTH_TTL_MS;
+      const token = `${exp}.${signAuth(exp)}`;
+      res.writeHead(200, {
+        'Content-Type': MIME['.json'],
+        'Cache-Control': 'no-store',
+        'Set-Cookie': `${AUTH_COOKIE}=${encodeURIComponent(token)}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${Math.floor(AUTH_TTL_MS / 1000)}`,
+      });
+      return res.end(JSON.stringify({ ok: true }));
+    }
+    if (req.method === 'DELETE') {
+      res.writeHead(200, {
+        'Content-Type': MIME['.json'],
+        'Cache-Control': 'no-store',
+        'Set-Cookie': `${AUTH_COOKIE}=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0`,
+      });
+      return res.end(JSON.stringify({ ok: true }));
+    }
   }
 
   if (p === '/api/tts' && req.method === 'POST') {
