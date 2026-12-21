@@ -14,7 +14,11 @@ const Sound = (() => {
     return ctx;
   }
   function unlock() { const a = ac(); if (a && a.state === 'suspended') a.resume(); }
-  function setMuted(m) { muted = m; if (master) master.gain.setTargetAtTime(m ? 0 : 1, ctx.currentTime, 0.05); }
+  function setMuted(m) {
+    muted = m;
+    if (master) master.gain.setTargetAtTime(m ? 0 : 1, ctx.currentTime, 0.05);
+    if (bgAudio) bgAudio.muted = !!m;
+  }
 
   const noiseBuf = (sec) => {
     const a = ac(), b = a.createBuffer(1, Math.ceil(a.sampleRate * sec), a.sampleRate), d = b.getChannelData(0);
@@ -119,76 +123,43 @@ const Sound = (() => {
   }
   const pop = () => tone(500 + Math.random() * 400, 0.08, { gain: 0.06, slideTo: 1200 });
 
-  // ---------- Jingle Bells (public domain, 1857) ----------
-  const N = { C3: 130.81, D3: 146.83, E3: 164.81, F3: 174.61, G3: 196, A3: 220, B3: 246.94, G2: 98, A2: 110, B2: 123.47,
-    C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46, G5: 783.99, A4: 440, B4: 493.88 };
-  // [note, beats]
-  const A1 = [['E5',1],['E5',1],['E5',2], ['E5',1],['E5',1],['E5',2], ['E5',1],['G5',1],['C5',1.5],['D5',0.5], ['E5',4],
-    ['F5',1],['F5',1],['F5',1.5],['F5',0.5], ['F5',1],['E5',1],['E5',1],['E5',0.5],['E5',0.5]];
-  const MELODY = [...A1, ['E5',1],['D5',1],['D5',1],['E5',1], ['D5',2],['G5',2],
-    ...A1, ['G5',1],['G5',1],['F5',1],['D5',1], ['C5',4]];
-  const BASS = ['C3','C3','C3','C3','F3','C3','D3','G2', 'C3','C3','C3','C3','F3','C3','G2','C3']; // one root per bar
-  const FIFTH = { C3: 'G2', F3: 'C3', D3: 'A2', G2: 'D3' };
-  let playing = false, nextTime = 0, step = 0, timer = null, tempo = 150, events = [];
-  function buildEvents() {
-    events = []; let beat = 0;
-    for (const [n, b] of MELODY) { events.push({ beat, n, b, kind: 'mel' }); beat += b; }
-    BASS.forEach((root, bar) => {
-      for (let q = 0; q < 4; q++) events.push({ beat: bar * 4 + q, n: q % 2 ? (FIFTH[root] || root) : root, b: 0.9, kind: 'bass' });
-      for (let e = 0; e < 8; e++) events.push({ beat: bar * 4 + e / 2, kind: 'bell', accent: e % 2 === 0 });
-    });
-    events.sort((x, y) => x.beat - y.beat);
-  }
-  buildEvents();
-  const LOOP_BEATS = 64;
-  function bell(t, accent) {
-    const a = ctx, s = a.createBufferSource(); s.buffer = bellBuf || (bellBuf = (() => { const b = a.createBuffer(1, a.sampleRate * 0.12, a.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (a.sampleRate * 0.025)); return b; })());
-    const f = a.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 7000;
-    const g = a.createGain(); g.gain.value = accent ? 0.5 : 0.28;
-    s.connect(f).connect(g).connect(musicBus); s.start(t);
-  }
-  let bellBuf = null;
-  function note(t, freq, dur, kind) {
-    const a = ctx, g = a.createGain();
-    if (kind === 'mel') {
-      // glockenspiel-ish: sine + bright overtone, fast decay
-      [[1, 0.5], [2.76, 0.12], [5.4, 0.05]].forEach(([m, v]) => {
-        const o = a.createOscillator(); o.type = 'sine'; o.frequency.value = freq * m;
-        const og = a.createGain(); og.gain.setValueAtTime(0.0001, t); og.gain.exponentialRampToValueAtTime(v, t + 0.005);
-        og.gain.exponentialRampToValueAtTime(0.0001, t + Math.max(0.35, dur * 0.9));
-        o.connect(og).connect(musicBus); o.start(t); o.stop(t + dur + 0.4);
-      });
-      return;
+  // ---------- Jingle Bells background MP3 ----------
+  let playing = false, duck = false, level = 0.35, bgAudio = null, bgFade = null;
+  function ensureBg() {
+    if (!bgAudio) {
+      bgAudio = new Audio('jingle-bells.mp3');
+      bgAudio.loop = true;
+      bgAudio.preload = 'auto';
+      bgAudio.volume = 0;
+      bgAudio.muted = muted;
     }
-    const o = a.createOscillator(); o.type = 'triangle'; o.frequency.value = freq;
-    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.55, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    o.connect(g).connect(musicBus); o.start(t); o.stop(t + dur + 0.05);
+    return bgAudio;
   }
-  let loopStart = 0, evIdx = 0;
-  function schedule() {
-    const spb = 60 / tempo, ahead = ctx.currentTime + 0.15;
-    while (true) {
-      if (evIdx >= events.length) { evIdx = 0; loopStart += LOOP_BEATS * spb; }
-      const ev = events[evIdx], t = loopStart + ev.beat * spb;
-      if (t > ahead) break;
-      if (t >= ctx.currentTime - 0.05) {
-        if (ev.kind === 'bell') bell(t, ev.accent); else note(t, N[ev.n], ev.b * spb, ev.kind);
-      }
-      evIdx++;
-    }
-  }
-  let duck = false, level = 0.35;
   function musicLevel() { return playing ? (duck ? level * 0.22 : level) : 0; }
-  function applyLevel() { if (musicBus) musicBus.gain.setTargetAtTime(musicLevel(), ctx.currentTime, 0.25); }
+  function applyLevel() {
+    const el = bgAudio; if (!el) return;
+    el.muted = muted;
+    const target = musicLevel();
+    clearInterval(bgFade);
+    bgFade = setInterval(() => {
+      const diff = target - el.volume;
+      if (Math.abs(diff) <= 0.02) {
+        el.volume = target;
+        clearInterval(bgFade);
+        if (!playing && target === 0) el.pause();
+      } else {
+        el.volume = Math.max(0, Math.min(1, el.volume + diff * 0.25));
+      }
+    }, 35);
+  }
   function music(on, opts = {}) {
-    const a = ac(); if (!a) return;
-    if (opts.tempo) { tempo = opts.tempo; }
     if (opts.level) level = opts.level;
+    const el = ensureBg();
     if (on && !playing) {
-      playing = true; loopStart = a.currentTime + 0.1; evIdx = 0;
-      clearInterval(timer); timer = setInterval(schedule, 40);
+      playing = true;
+      el.play().catch(() => {});
     } else if (!on && playing) {
-      playing = false; setTimeout(() => { if (!playing) clearInterval(timer); }, 800);
+      playing = false;
     }
     applyLevel();
   }

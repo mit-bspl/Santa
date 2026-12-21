@@ -176,7 +176,6 @@ const FX = (() => {
     confettiBurst(320, W * 0.7, H * 0.45);
     setTimeout(() => confettiRain(260), 400);
     for (let i = 0; i < 8; i++) setTimeout(() => launch(rand(W * 0.1, W * 0.9), true), i * 280);
-    fountain(W * 0.06, 9000); fountain(W * 0.94, 9000);
     intensity = 1.6;
     clearTimeout(celebrate._t); celebrate._t = setTimeout(() => (intensity = 0.6), 9000);
   }

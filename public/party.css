@@ -130,7 +130,7 @@ body.dancing #disco .ball { top: 4vh; }
 #qr.big::before { content: "🎄 Join the party! 🎄"; display: block; font-weight: 900; color: #e2262f; font-size: 1.2em; margin-bottom: 1.5vh; }
 
 /* --- Brand logo --- */
-#brandLogo { position: fixed; left: 1.2vw; top: 6.5vh; height: 14vh; width: auto; max-width: 16vw; object-fit: contain;
+#brandLogo { position: fixed; left: 1.2vw; top: 4.5vh; height: 14vh; width: auto; max-width: 16vw; object-fit: contain;
   z-index: 6; pointer-events: none; filter: drop-shadow(0 4px 12px rgba(0,0,0,.45)); }
 
 /* --- Nice List wall --- */

@@ -11,10 +11,6 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #050822; col
 #stars i { position: absolute; width: 2px; height: 2px; background: #fff; border-radius: 50%;
   animation: twinkle var(--d) ease-in-out infinite; animation-delay: var(--dl); }
 @keyframes twinkle { 0%,100% { opacity: .15; transform: scale(.6);} 50% { opacity: 1; transform: scale(1.4);} }
-.moon { position: fixed; top: 7vh; right: 7vw; width: 11vh; height: 11vh; border-radius: 50%;
-  background: radial-gradient(circle at 35% 35%, #fffbe6, #f3e2a8 60%, #d8c27a);
-  box-shadow: 0 0 60px 20px rgba(255, 240, 180, .25); animation: moonGlow 6s ease-in-out infinite; }
-@keyframes moonGlow { 50% { box-shadow: 0 0 90px 35px rgba(255,240,180,.35);} }
 
 canvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 #fireworks { z-index: 1; }
@@ -29,6 +25,7 @@ canvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: n
   margin-top: calc(18px + var(--sag)); animation: blink 1.2s infinite alternate; animation-delay: var(--dl);
   background: var(--c); box-shadow: 0 0 14px 4px var(--c); }
 #lights b::before { content: ""; position: absolute; top: -6px; left: 3px; width: 8px; height: 7px; background: #333; border-radius: 2px; }
+#lights b:nth-child(-n+3) { visibility: hidden; }
 @keyframes blink { from { opacity: .3; box-shadow: 0 0 2px 0 var(--c);} to { opacity: 1; } }
 
 /* sleigh */
@@ -40,7 +37,7 @@ canvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: n
 }
 
 /* banner */
-#banner { position: fixed; top: 7vh; left: 0; right: 0; text-align: center; z-index: 5; pointer-events: none; }
+#banner { position: fixed; top: 11vh; left: 0; right: 0; text-align: center; z-index: 5; pointer-events: none; }
 .title { font-size: 9vh; font-weight: 900; letter-spacing: .02em; line-height: 1.05;
   background: linear-gradient(90deg, #ffd54a, #ff7b7b, #ffffff, #7bffb0, #ffd54a);
   background-size: 300% 100%; -webkit-background-clip: text; background-clip: text; color: transparent;
