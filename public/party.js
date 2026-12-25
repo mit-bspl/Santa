@@ -78,7 +78,17 @@ const Party = (() => {
     Sound.whoosh();
     Santa.stop();
     Santa.wave(2400);
-    if (cleanText) Santa.say(cleanText, { onDone: () => { if (id === showId) Santa.wave(1400); } });
+    if (cleanText) {
+      Santa.say(cleanText, {
+        onDone: () => {
+          if (id !== showId) return;
+          Santa.wave(1400);
+          startTimer(45, 'Guess time');
+        },
+      });
+    } else {
+      startTimer(45, 'Guess time');
+    }
   }
 
   // ================= 3. Gift box =================
@@ -197,7 +207,12 @@ const Party = (() => {
         if (left === 0) {
           clearInterval(tInt); tInt = null; Sound.horn(); timerEl.classList.add('done'); tNum.textContent = "TIME'S UP!";
           Santa.stop(); Santa.jump(); Santa.say(SantaLines.pick('timerEnd'), {}); FX.confettiRain(160);
-          setTimeout(() => { if (!tInt) { timerEl.className = 'hidden'; banner.classList.remove('away'); } }, 6000);
+          setTimeout(() => {
+            if (!tInt) {
+              timerEl.className = 'hidden';
+              if (riddleEl.classList.contains('hidden') && slot.classList.contains('hidden')) banner.classList.remove('away');
+            }
+          }, 6000);
         }
       }
     };
@@ -205,7 +220,10 @@ const Party = (() => {
   }
   function stopTimer(silent) {
     if (tInt) { clearInterval(tInt); tInt = null; }
-    if (!silent) { timerEl.className = 'hidden'; banner.classList.remove('away'); }
+    if (!silent) {
+      timerEl.className = 'hidden';
+      if (riddleEl.classList.contains('hidden') && slot.classList.contains('hidden')) banner.classList.remove('away');
+    }
   }
 
   // ================= 7. Dance mode =================

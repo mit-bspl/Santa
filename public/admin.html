@@ -338,7 +338,12 @@
     sel.innerHTML = '<option value="">Gift for… (optional)</option>' + people.map((p) => `<option>${esc(p.name)}</option>`).join('');
     sel.value = cur;
   }
-  document.getElementById('sayBtn').onclick = () => { const t = document.getElementById('custom').value.trim(); if (t) send({ type: 'say', text: t }).then((ok) => ok && toast('Santa is speaking 💬')); };
+  document.getElementById('sayBtn').onclick = () => {
+    const t = document.getElementById('custom').value.trim();
+    if (!t) { document.getElementById('custom').focus(); return toast('Type what Santa should say first 💬'); }
+    danceOff();
+    send({ type: 'say', text: t }).then((ok) => ok && toast('Santa is speaking 💬'));
+  };
   document.getElementById('resetBtn').onclick = () => { liveId = null; send({ type: 'reset' }).then((ok) => ok && toast('Cleared marks and The Gifted Ones')); };
   q.oninput = render;
 

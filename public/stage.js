@@ -65,7 +65,7 @@
     clearTimeout(idleTimer);
     clearTimeout(announceTimer);
     const p = cmd.person; const first = p.name.split(' ')[0];
-    Party.clearShow(); Party.dance(false);
+    Party.clearShow(); Party.stopTimer(); Party.dance(false);
     Santa.stop();
     // General reveal line spoken for every employee after the drumroll
     const text = SantaLines.pick('revealLine');
@@ -89,7 +89,7 @@
     switch (cmd.type) {
       case 'riddle':
         clearTimeout(idleTimer); clearTimeout(announceTimer);
-        Party.clearShow(); Party.dance(false); Santa.stop();
+        Party.clearShow(); Party.stopTimer(); Party.dance(false); Santa.stop();
         Party.showRiddle((cmd.person && (cmd.person.riddle || cmd.person.script)) || cmd.text || '');
         break;
       case 'announce': announce(cmd); break;
@@ -97,8 +97,15 @@
         clearTimeout(idleTimer); Santa.jump(); FX.confettiRain(150);
         Santa.say(SantaLines.pick('greeting'), { onDone: () => backToIdle(6000) });
         break;
-      case 'say':
-        clearTimeout(idleTimer); Santa.say(cmd.text || '', { onDone: () => backToIdle(8000) }); break;
+      case 'say': {
+        const msg = String(cmd.text || '').trim();
+        if (!msg) break;
+        clearTimeout(idleTimer); clearTimeout(announceTimer);
+        Party.clearShow(); Party.dance(false); Santa.stop();
+        Santa.jump();
+        Santa.say(msg, { onDone: () => backToIdle(8000) });
+        break;
+      }
       case 'fireworks':
         FX.celebrate(); Santa.wave(3000); backToIdle(10000); break;
       case 'voice':
@@ -108,7 +115,7 @@
       case 'stop-speech':
         clearTimeout(announceTimer); Santa.stop(); break;
       case 'stop':
-        clearTimeout(announceTimer); Party.clearShow(); Party.dance(false); Santa.stop(); setIdleTitle(); FX.setIntensity(0.25); break;
+        clearTimeout(announceTimer); Party.clearShow(); Party.stopTimer(); Party.dance(false); Santa.stop(); setIdleTitle(); FX.setIntensity(0.25); break;
       case 'reset': Party.niceClear(); break;
       case 'gift':
         clearTimeout(idleTimer); Party.clearShow(); Party.dance(false);
