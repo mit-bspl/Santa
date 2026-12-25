@@ -49,16 +49,17 @@
     const r = await realFetch('/api/live?op=cmd', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cmd) });
     if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || 'Could not reach Santa');
   }
-  let pollN = 0, liveReadyDone;
+  let pollN = 0, liveReadyDone, liveError = '';
   const liveReady = new Promise((r) => { liveReadyDone = r; });
   const whenLiveKnown = () => Promise.race([liveReady, new Promise((r) => setTimeout(r, 4000))]);
   async function livePoll() {
     try {
-      const withPeers = pollN++ % 3 === 0 || !live;
+      const withPeers = pollN++ % 4 === 0 || !live; // screen counts every ~4 s (server keeps them 10 s)
       const q = `/api/live?op=poll&after=${live ? live.seq : -1}&id=${myId}&role=${myRole || 'admin'}${withPeers ? '&p=1' : ''}`;
       const r = await realFetch(q, { cache: 'no-store' });
       if (r.status === 503) { live = null; return false; } // Redis not connected: same-browser mode
-      if (!r.ok) return true;
+      if (!r.ok) { liveError = (await r.json().catch(() => ({}))).error || 'HTTP ' + r.status; return true; }
+      liveError = '';
       const d = await r.json();
       const first = !live;
       live = live || { seq: d.seq, state: {}, stages: 0, admins: 0 };
@@ -75,7 +76,10 @@
     const on = await livePoll();
     liveReadyDone();
     if (on === false) return; // stay in BroadcastChannel mode
-    setTimeout(loop, 800);
+    // Every poll is a paid/limited Redis request, so poll once a second and not at all while the tab is hidden
+    // (a forgotten background tab used to burn the free Upstash quota).
+    const wait = () => (document.hidden ? setTimeout(wait, 1000) : loop());
+    setTimeout(wait, 1000);
   }, 300);
 
   function status() {
@@ -198,7 +202,10 @@
     const any = 'Online version: open the <a href="/" target="_blank" style="color:#8e0f16">Santa screen</a> on any computer (for example the projector laptop) and control it from here. Everyone who opens this admin page shares the same people, scripts and controls.';
     bar.innerHTML = same;
     document.body.prepend(bar);
-    const t = setInterval(() => { if (live) { bar.innerHTML = any; clearInterval(t); } }, 1000);
+    const t = setInterval(() => {
+      if (live) { bar.innerHTML = any; clearInterval(t); return; }
+      if (liveError) bar.innerHTML = '⚠️ Live control between computers is down (' + liveError.replace(/[<>&]/g, '') + '). Right now the Santa screen must be open in this same browser.';
+    }, 1000);
   });
 
   // "Download people.json" link on the admin page
