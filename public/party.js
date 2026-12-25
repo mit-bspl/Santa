@@ -21,7 +21,7 @@ const Party = (() => {
 
   // ================= 1. Drumroll slot-machine reveal =================
   const slot = document.body.appendChild($(`<div id="slot" class="hidden"><div class="slot-lights"></div>
-    <div class="slot-label">🥁 And the winner is… 🥁</div><div class="slot-window"><div class="slot-strip"></div></div></div>`));
+    <div class="slot-label">🥁 And the answer is… 🥁</div><div class="slot-window"><div class="slot-strip"></div></div></div>`));
   const strip = slot.querySelector('.slot-strip');
   const slotLights = slot.querySelector('.slot-lights');
   for (let i = 0; i < 26; i++) slotLights.appendChild(document.createElement('b'));
@@ -57,6 +57,28 @@ const Party = (() => {
     if (id !== showId) return false;
     slot.classList.add('hidden'); banner.classList.remove('away');
     return true;
+  }
+
+  // ================= 1b. Riddle card =================
+  const riddleEl = document.body.appendChild($(`<div id="riddle" class="hidden"><div class="riddle-lights"></div>
+    <div class="riddle-label">🧩 Guess the Employee! 🧩</div><div class="riddle-text"></div></div>`));
+  const riddleLights = riddleEl.querySelector('.riddle-lights');
+  for (let i = 0; i < 24; i++) riddleLights.appendChild(document.createElement('b'));
+  const riddleTextEl = riddleEl.querySelector('.riddle-text');
+  function showRiddle(text) {
+    const id = ++showId;
+    const cleanText = String(text || '').trim();
+    const lines = cleanText.split(/\r?\n/).length;
+    const len = cleanText.length;
+    riddleTextEl.style.fontSize = (len > 220 || lines >= 6) ? '3.1vh' : (len > 140 || lines >= 4) ? '3.6vh' : '4.2vh';
+    riddleTextEl.textContent = cleanText;
+    banner.classList.add('away');
+    document.body.classList.add('showing');
+    riddleEl.classList.remove('hidden');
+    Sound.whoosh();
+    Santa.stop();
+    Santa.wave(2400);
+    if (cleanText) Santa.say(cleanText, { onDone: () => { if (id === showId) Santa.wave(1400); } });
   }
 
   // ================= 3. Gift box =================
@@ -221,7 +243,7 @@ const Party = (() => {
     Sound.rimshot(); Santa.jump(); FX.confettiBurst(120, innerWidth * 0.5, innerHeight * 0.4);
     await wait(700); if (id !== showId) return;
     await sayP(SantaLines.pick('jokeEnd'));
-    if (id === showId) { title.className = 'title'; title.textContent = 'Merry Christmas!'; subtitle.textContent = '🎄 Santa is watching… who will win? 🎄'; }
+    if (id === showId) { title.className = 'title'; title.textContent = 'Merry Christmas!'; subtitle.textContent = '🎄 Santa is watching!....Let\'s see who cracks the clue first! 🎄'; }
   }
 
   // ================= 2. Phone reactions + QR =================
@@ -264,7 +286,7 @@ const Party = (() => {
   }
 
   // ================= 9. Nice List winner wall =================
-  const nice = document.body.appendChild($(`<div id="nice" class="hidden"><div class="roll top"></div><h3>📜 Winners List</h3><ol></ol><div class="roll bot"></div></div>`));
+  const nice = document.body.appendChild($(`<div id="nice" class="hidden"><div class="roll top"></div><h3>The Gifted Ones 🎁</h3><ol></ol><div class="roll bot"></div></div>`));
   const niceOl = nice.querySelector('ol');
   let niceList = [];
   try { niceList = JSON.parse(localStorage.getItem('santaNiceList') || '[]'); } catch {}
@@ -285,9 +307,9 @@ const Party = (() => {
   renderNice();
 
   function clearShow() {
-    ++showId; slot.classList.add('hidden'); gift.className = 'hidden'; wheel.className = 'hidden'; document.body.classList.remove('showing', 'gifting'); banner.classList.toggle('away', !timerEl.classList.contains('hidden'));
+    ++showId; slot.classList.add('hidden'); riddleEl.classList.add('hidden'); gift.className = 'hidden'; wheel.className = 'hidden'; document.body.classList.remove('showing', 'gifting'); banner.classList.toggle('away', !timerEl.classList.contains('hidden'));
   }
 
-  return { reveal, openGift, spinWheel, startTimer, stopTimer, dance, joke, react, setupQR, setQR, niceAdd, niceClear, clearShow,
+  return { reveal, showRiddle, openGift, spinWheel, startTimer, stopTimer, dance, joke, react, setupQR, setQR, niceAdd, niceClear, clearShow,
     get dancing() { return dancing; }, bump: () => ++showId };
 })();

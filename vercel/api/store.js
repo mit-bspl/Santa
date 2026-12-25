@@ -72,16 +72,34 @@ export async function POST(request) {
     const data = await load(request);
     const before = JSON.parse(JSON.stringify(data));
 
+    if (op === 'import') {
+      const rows = Array.isArray(b.people) ? b.people : [];
+      const imported = rows
+        .map((x) => {
+          const name = clean(x && x.name, 80);
+          const riddle = clean(x && (x.riddle != null ? x.riddle : x.script), 3000);
+          const team = clean(x && x.team, 60);
+          if (!name || !riddle) return null;
+          return { name, team, riddle, script: riddle };
+        })
+        .filter(Boolean)
+        .slice(0, 500);
+      if (!imported.length) return json({ error: 'No valid rows found (each row needs a clue/riddle and employee name)' }, 400);
+      data.people = imported.map((p, i) => ({ id: 'p' + String(i + 1).padStart(2, '0'), ...p }));
+      await save(data, before);
+      return json({ ok: true, count: data.people.length });
+    }
     if (op === 'save') {
-      const name = clean(b.name, 80), script = clean(b.script, 3000);
-      if (!name || !script) return json({ error: 'Name and script are required' }, 400);
+      const name = clean(b.name, 80);
+      const riddle = clean(b.riddle != null ? b.riddle : b.script, 3000);
+      if (!name || !riddle) return json({ error: 'Name and riddle are required' }, 400);
       let person = b.id && data.people.find((x) => x.id === b.id);
       if (!person) {
         let n = data.people.length + 1, id;
         do { id = 'p' + String(n++).padStart(2, '0'); } while (data.people.some((x) => x.id === id));
         person = { id }; data.people.push(person);
       }
-      person.name = name; person.team = clean(b.team, 60); person.script = script;
+      person.name = name; person.team = clean(b.team, 60); person.riddle = riddle; person.script = riddle;
       const ttsName = clean(b.ttsName, 120);
       if (ttsName) person.ttsName = ttsName; else delete person.ttsName;
       let oldAudio = null;

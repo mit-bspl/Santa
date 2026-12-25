@@ -134,6 +134,8 @@
     <div class="emp-bar">
       <h2>👥 Employees</h2>
       <input id="q" placeholder="Search employee by name or team…" autocomplete="off">
+      <input type="file" id="xlsxInput" accept=".xlsx,.xls,.csv" hidden>
+      <button class="b-gold" id="importBtn" type="button" title="Upload Excel/CSV sheet (Clue in Col A, Employee Name in Col B)">📤 Upload Excel</button>
       <button class="b-red" id="addBtn">➕ Add person</button>
     </div>
     <div id="grid" class="grid"></div>
@@ -216,7 +218,7 @@
     <summary>⚙️ More</summary>
     <p style="color:var(--muted);font-size:14px">Everything you add or edit here is saved to <code>data/people.json</code> (the previous version is kept as <code>people.backup.json</code>).</p>
     <a href="/api/people" download="people.json"><button class="b-ghost" type="button">⬇️ Download people.json</button></a>
-    <button class="b-ghost" id="resetBtn">Clear "Announced" marks and the Winners List</button>
+    <button class="b-ghost" id="resetBtn">Clear "Announced" marks and The Gifted Ones</button>
   </details>
 </main>
 <dialog id="dlg">
@@ -231,9 +233,9 @@
       <input type="text" id="fTtsName" maxlength="120" placeholder="e.g. phonetic or Devanagari spelling if Santa mispronounces their name">
       <span class="hint">Only sent to Santa's voice; the screen still displays their normal name.</span>
     </label>
-    <label>Santa's script for this person *
-      <textarea id="fScript" required maxlength="3000" placeholder="Neha, my elves tell me you…"></textarea>
-      <span class="hint">Santa automatically says the intro and the winner's full name before this, and the ending after it.</span>
+    <label>Riddle / Clue *
+      <textarea id="fScript" required maxlength="3000" placeholder="Write the riddle/clue for this employee…"></textarea>
+      <span class="hint">Displayed on the main screen when you click "Show Riddle".</span>
     </label>
     <label>Recorded voice (optional)
       <div class="audio-now" id="audioNow"></div>
@@ -251,6 +253,7 @@
 <script src="config.js"></script>
 <script src="hosted-mode.js"></script>
 <script src="lines.js"></script>
+<script src="vendor/xlsx.mini.min.js"></script>
 <script>
   const grid = document.getElementById('grid');
   const q = document.getElementById('q');
@@ -273,13 +276,20 @@
           <div><h3>${esc(p.name)}</h3><div class="team">${esc(p.team || '')}${p.audio ? ' · <span class="has-audio">🎙️ recorded voice</span>' : ''}</div></div>
           <button class="edit" data-edit="${esc(p.id)}" title="Edit this person">✏️</button>
         </div>
-        <p title="${esc(p.script)}">${esc(p.script)}</p>
-        <div class="btns"><button class="b-red" data-id="${esc(p.id)}" data-reveal="1">🥁 Drumroll reveal</button><button class="quick" data-id="${esc(p.id)}" title="Announce straight away, without the drumroll">⚡ Quick</button></div>
+        <p title="${esc(p.riddle || p.script)}">${esc(p.riddle || p.script)}</p>
+        <div class="btns"><button class="b-red" data-id="${esc(p.id)}" data-reveal="1">🥁 Drumroll reveal</button><button class="quick" data-riddle="${esc(p.id)}" title="Display and read this employee's riddle on the main screen">🧩 Show Riddle</button></div>
       </div>`).join('') || '<p style="color:var(--muted)">No one matches.</p>';
   }
 
   grid.addEventListener('click', async (e) => {
     const ed = e.target.closest('button[data-edit]'); if (ed) return openForm(people.find((x) => x.id === ed.dataset.edit));
+    const rb = e.target.closest('button[data-riddle]');
+    if (rb) {
+      const p = people.find((x) => x.id === rb.dataset.riddle);
+      danceOff();
+      if (await send({ type: 'riddle', id: p.id })) { liveId = p.id; toast(`🧩 Showing riddle for ${p.name}!`); render(); }
+      return;
+    }
     const b = e.target.closest('button[data-id]'); if (!b) return;
     const p = people.find((x) => x.id === b.dataset.id);
     danceOff();
@@ -329,7 +339,7 @@
     sel.value = cur;
   }
   document.getElementById('sayBtn').onclick = () => { const t = document.getElementById('custom').value.trim(); if (t) send({ type: 'say', text: t }).then((ok) => ok && toast('Santa is speaking 💬')); };
-  document.getElementById('resetBtn').onclick = () => { liveId = null; send({ type: 'reset' }).then((ok) => ok && toast('Cleared marks and the Winners List')); };
+  document.getElementById('resetBtn').onclick = () => { liveId = null; send({ type: 'reset' }).then((ok) => ok && toast('Cleared marks and The Gifted Ones')); };
   q.oninput = render;
 
   function loadPeople() {
@@ -397,18 +407,56 @@
     $('dlgTitle').textContent = p ? 'Edit ' + p.name : 'Add person';
     $('fId').value = p ? p.id : ''; $('fName').value = p ? p.name : ''; $('fTeam').value = p ? p.team || '' : '';
     $('fTtsName').value = p ? p.ttsName || '' : '';
-    $('fScript').value = p ? p.script : ''; $('fAudio').value = '';
+    $('fScript').value = p ? (p.riddle || p.script || '') : ''; $('fAudio').value = '';
     $('delBtn').style.display = p ? '' : 'none';
     showAudio(p);
     dlg.showModal(); $('fName').focus();
   }
   $('addBtn').onclick = () => openForm(null);
+  const xlsxInput = document.getElementById('xlsxInput'), importBtn = document.getElementById('importBtn');
+  importBtn.onclick = () => { xlsxInput.value = ''; xlsxInput.click(); };
+  xlsxInput.onchange = async () => {
+    const file = xlsxInput.files[0];
+    if (!file) return;
+    if (typeof XLSX === 'undefined') return alert('Excel parser failed to load. Please refresh the page.');
+    importBtn.disabled = true; importBtn.textContent = 'Reading…';
+    try {
+      const buf = await file.arrayBuffer();
+      const wb = XLSX.read(buf, { type: 'array' });
+      const ws = wb.Sheets[wb.SheetNames[0]];
+      const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+      if (!rows.length) throw new Error('The uploaded sheet is empty.');
+      const head = rows[0].map((c) => String(c || '').trim().toLowerCase());
+      let clueCol = head.findIndex((h) => /clue|riddle|guess|hint/.test(h));
+      let nameCol = head.findIndex((h) => /employee|name/.test(h));
+      const hasHeader = clueCol !== -1 || nameCol !== -1;
+      if (clueCol === -1) clueCol = 0;
+      if (nameCol === -1) nameCol = 1;
+      const teamCol = hasHeader ? head.findIndex((h) => /team|dept|department/.test(h)) : -1;
+      const body = (hasHeader ? rows.slice(1) : rows)
+        .map((r) => ({
+          riddle: String(r[clueCol] || '').replace(/\r\n/g, '\n').trim(),
+          name: String(r[nameCol] || '').trim(),
+          team: teamCol >= 0 ? String(r[teamCol] || '').trim() : '',
+        }))
+        .filter((x) => x.name && x.riddle);
+      if (!body.length) throw new Error('No valid rows found. Make sure Column A has the Clue/Riddle and Column B has the Employee Name.');
+      const preview = body.slice(0, 3).map((x) => `• ${x.name}`).join('\n');
+      const more = body.length > 3 ? `\n…and ${body.length - 3} more` : '';
+      if (!confirm(`Replace the current list with ${body.length} employees from "${file.name}"?\n\n${preview}${more}\n\nThis will also clear Announced marks and The Gifted Ones.`)) return;
+      const res = await post('/api/people/import', { people: body });
+      liveId = null; announced = new Set();
+      toast(`✅ Imported ${res.count} employees!`);
+      loadPeople();
+    } catch (err) { alert(err.message || 'Could not read Excel file.'); }
+    finally { importBtn.disabled = false; importBtn.textContent = '📤 Upload Excel'; }
+  };
   $('cancelBtn').onclick = () => dlg.close();
   $('pform').onsubmit = async (e) => {
     e.preventDefault();
     const btn = $('saveBtn'); btn.disabled = true; btn.textContent = 'Saving…';
     try {
-      const { person } = await post('/api/people/save', { id: $('fId').value, name: $('fName').value, team: $('fTeam').value, ttsName: $('fTtsName').value, script: $('fScript').value, removeAudio });
+      const { person } = await post('/api/people/save', { id: $('fId').value, name: $('fName').value, team: $('fTeam').value, ttsName: $('fTtsName').value, riddle: $('fScript').value, script: $('fScript').value, removeAudio });
       const f = $('fAudio').files[0];
       if (f) {
         const ext = (f.name.split('.').pop() || '').toLowerCase();

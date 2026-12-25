@@ -137,6 +137,17 @@
     if (p === '/api/people') {
       try { return ok(await getPeople()); } catch (e) { return ok({ error: e.message }, 500); }
     }
+    if (p === '/api/people/import') {
+      await whenLiveKnown();
+      const r = await store('import', init);
+      if (r.ok) {
+        save('announced', []);
+        if (live) liveSend({ type: 'reset', at: Date.now() }).catch(() => {});
+        else broadcast({ type: 'reset', at: Date.now() });
+        stateChanged();
+      }
+      return r;
+    }
     if (p === '/api/people/save') return store('save', init);
     if (p === '/api/command' || p === '/api/people/delete') await whenLiveKnown();
     if (p === '/api/people/delete') {
@@ -153,6 +164,12 @@
         if (live) { liveSend({ type: 'voices', list: cmd.list || [] }).catch(() => {}); return ok({ ok: true }); }
         save('voices', (cmd.list || []).slice(0, 300));
         stateChanged(); return ok({ ok: true });
+      }
+      if (cmd.type === 'riddle') {
+        const data = await getPeople();
+        const person = data.people.find((x) => x.id === cmd.id);
+        if (!person) return ok({ error: 'Person not found' }, 404);
+        cmd.person = person;
       }
       if (cmd.type === 'announce') {
         const data = await getPeople();

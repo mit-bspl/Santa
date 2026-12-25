@@ -8,7 +8,9 @@ const SANTA_LINES_DEFAULT = [
   { key: 'voiceTest', group: 'Buttons', label: '🔊 Voice test', lines: [
     'Ho ho ho! This is my new voice. Merry Christmas, everyone!'] },
   { key: 'drumroll', group: 'Winners', label: '🥁 Drumroll reveal (while the names spin)', lines: [
-    'And the winner is…'] },
+    'And the answer is…'] },
+  { key: 'revealLine', group: 'Winners', label: '🎉 After drumroll reveal (general line for every employee)', lines: [
+    'Ho... Ho... Hooo...! Chalooo, ab aap aage aaooo aur apna gift collect karo! Aur haan, gift kholke humein bhi dikhaooo ki aapke Secret Santa ne aapko kya surprise diya hai!'] },
   { key: 'giftAsk', group: 'Gift reveal', label: '🎁 While the gift box shakes', vars: '{name}', lines: [
     'What could be inside this present? Let\'s find out!'] },
   { key: 'giftReveal', group: 'Gift reveal', label: '🎁 After the gift opens', vars: '{prize} {name}', lines: [

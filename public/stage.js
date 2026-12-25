@@ -36,7 +36,7 @@
   const subtitle = document.getElementById('subtitle');
   function setIdleTitle() {
     title.className = 'title'; title.style.fontSize = ''; title.textContent = 'Merry Christmas!';
-    subtitle.textContent = '🎄 Santa is watching… who will win? 🎄';
+    subtitle.textContent = '🎄 Santa is watching!....Let\'s see who cracks the clue first! 🎄';
   }
   function revealName(name, team) {
     title.className = 'title winner';
@@ -50,7 +50,7 @@
       title.appendChild(s);
     });
     setTimeout(() => title.querySelectorAll('.ch').forEach((c) => c.classList.add('done')), 1200 + name.length * 60);
-    subtitle.textContent = team ? `⭐ ${team} ⭐ is on the Winners List!` : '⭐ is on the Winners List! ⭐';
+    subtitle.textContent = team ? `⭐ ${team} ⭐ is one of The Gifted Ones 🎁!` : '⭐ is one of The Gifted Ones 🎁! ⭐';
   }
 
   // ---------- commands ----------
@@ -67,16 +67,10 @@
     const p = cmd.person; const first = p.name.split(' ')[0];
     Party.clearShow(); Party.dance(false);
     Santa.stop();
-    // after a drumroll the name was just revealed, so skip the "we have a winner" intro
-    const text = [cmd.reveal ? '' : fill(cmd.intro, first), `${p.name}!`, fill(p.script, first), fill(cmd.outro, first)].filter(Boolean).join(' ');
-    let ttsText = text;
-    if (p.ttsName) {
-      const ttsFirst = p.ttsName.split(' ')[0];
-      const rep = (s, from, to) => from && to && from !== to ? s.replace(new RegExp(`\\b${from.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'gi'), to) : s;
-      ttsText = rep(rep(text, p.name, p.ttsName), first, ttsFirst);
-    }
+    // General reveal line spoken for every employee after the drumroll
+    const text = SantaLines.pick('revealLine');
     if (cmd.reveal) { // drumroll + slot machine first; pre-warm TTS while spinning
-      if (!p.audio) Santa.prefetch(ttsText);
+      if (!p.audio) Santa.prefetch(text);
       const landed = await Party.reveal(p.name, cmd.names);
       if (!landed) return;
     }
@@ -85,14 +79,19 @@
     Sound.applause(6);
     Santa.jump();
     Party.niceAdd(p.name, p.team);
-    const opts = { name: p.name, ttsText, onDone: () => { FX.celebrate(); backToIdle(12000); } };
-    // if this person has a recorded voice file, play that; otherwise use the browser voice
+    const opts = { name: p.name, onDone: () => { FX.celebrate(); backToIdle(12000); } };
+    // if this person has a recorded voice file, play that; otherwise use the Gemini/browser voice
     const myShow = Party.bump();
     announceTimer = setTimeout(() => { if (Party.bump() - 1 !== myShow) return; p.audio ? Santa.playAudio(p.audio, text, opts) : Santa.say(text, opts); }, cmd.reveal ? 250 : 600);
   }
 
   function handle(cmd) {
     switch (cmd.type) {
+      case 'riddle':
+        clearTimeout(idleTimer); clearTimeout(announceTimer);
+        Party.clearShow(); Party.dance(false); Santa.stop();
+        Party.showRiddle((cmd.person && (cmd.person.riddle || cmd.person.script)) || cmd.text || '');
+        break;
       case 'announce': announce(cmd); break;
       case 'hoho':
         clearTimeout(idleTimer); Santa.jump(); FX.confettiRain(150);

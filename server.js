@@ -298,10 +298,35 @@ const server = http.createServer(async (req, res) => {
   }
 
   // ---- people editor (used by the admin page) ----
+  if (p === '/api/people/import' && req.method === 'POST') {
+    const b = await readBody(req);
+    const rows = Array.isArray(b.people) ? b.people : [];
+    const imported = rows
+      .map((x, idx) => {
+        const name = clean(x && x.name, 80);
+        const riddle = clean(x && (x.riddle != null ? x.riddle : x.script), 3000);
+        const team = clean(x && x.team, 60);
+        if (!name || !riddle) return null;
+        return { id: 'p' + String(idx + 1).padStart(2, '0'), name, team, riddle, script: riddle };
+      })
+      .filter(Boolean)
+      .slice(0, 500);
+    if (!imported.length) return json(res, 400, { error: 'No valid rows found (each row needs a clue/riddle and employee name)' });
+    // re-index cleanly so IDs are always sequential p01, p02, ...
+    imported.forEach((p, i) => { p.id = 'p' + String(i + 1).padStart(2, '0'); });
+    const data = loadPeople();
+    data.people = imported;
+    savePeople(data);
+    announced = new Set();
+    broadcast({ type: 'reset', at: Date.now() });
+    broadcast(status());
+    return json(res, 200, { ok: true, count: imported.length });
+  }
   if (p === '/api/people/save' && req.method === 'POST') {
     const b = await readBody(req);
-    const name = clean(b.name, 80), script = clean(b.script, 3000);
-    if (!name || !script) return json(res, 400, { error: 'Name and script are required' });
+    const name = clean(b.name, 80);
+    const riddle = clean(b.riddle != null ? b.riddle : b.script, 3000);
+    if (!name || !riddle) return json(res, 400, { error: 'Name and riddle are required' });
     const data = loadPeople();
     let person = b.id && data.people.find((x) => x.id === b.id);
     if (!person) {
@@ -309,7 +334,7 @@ const server = http.createServer(async (req, res) => {
       do { id = 'p' + String(n++).padStart(2, '0'); } while (data.people.some((x) => x.id === id));
       person = { id }; data.people.push(person);
     }
-    person.name = name; person.team = clean(b.team, 60); person.script = script;
+    person.name = name; person.team = clean(b.team, 60); person.riddle = riddle; person.script = riddle;
     const ttsName = clean(b.ttsName, 120);
     if (ttsName) person.ttsName = ttsName; else delete person.ttsName;
     if (b.removeAudio) delete person.audio;
@@ -414,6 +439,12 @@ const server = http.createServer(async (req, res) => {
   if (p === '/api/command' && req.method === 'POST') {
     const body = await readBody(req);
     const cmd = { ...body, at: Date.now() };
+    if (cmd.type === 'riddle') {
+      const data = loadPeople();
+      const person = data.people.find((x) => x.id === cmd.id);
+      if (!person) return json(res, 404, { error: 'Person not found' });
+      cmd.person = person;
+    }
     if (cmd.type === 'announce') {
       const data = loadPeople();
       const person = data.people.find((x) => x.id === cmd.id);

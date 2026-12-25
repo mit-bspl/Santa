@@ -22,6 +22,20 @@ body.showing .bubble { opacity: 0 !important; }
 #slot.landed .slot-window { background: #ffd54a; }
 @keyframes landed { 50% { transform: translateX(-50%) scale(1.12) rotate(-2deg); } }
 
+/* --- riddle card --- */
+#riddle { position: fixed; top: 8vh; left: 50%; transform: translateX(-50%); z-index: 9; text-align: center;
+  padding: 2.6vh 3.6vw 3.2vh; border-radius: 30px; background: linear-gradient(180deg, #b3121b, #6e0a10);
+  border: 6px solid #ffd54a; box-shadow: 0 0 0 6px #6e0a10, 0 20px 60px rgba(0,0,0,.6), 0 0 80px rgba(255,213,74,.38);
+  animation: slotIn .5s cubic-bezier(.2,1.6,.4,1); width: min(58vw, 920px); max-height: 44vh; overflow: hidden; }
+.riddle-label { font-size: 3.6vh; font-weight: 900; color: #ffd54a; text-shadow: 0 3px 0 #3a0306; margin-bottom: 1.4vh; }
+.riddle-text { background: #fffdf5; color: #2a1408; border-radius: 18px; border: 4px solid #3a0306;
+  padding: 2.2vh 2.6vw; font-size: 3.6vh; line-height: 1.42; font-weight: 700; white-space: pre-line;
+  max-height: 31vh; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #c9a46a transparent;
+  box-shadow: inset 0 8px 14px -8px rgba(0,0,0,.35); }
+.riddle-lights { position: absolute; inset: -3px; pointer-events: none; display: flex; flex-wrap: wrap; justify-content: space-between; align-content: space-between; padding: 6px 14px; }
+.riddle-lights b { width: 11px; height: 11px; border-radius: 50%; background: #fff6c0; box-shadow: 0 0 10px #ffd54a; animation: chase .6s infinite alternate; }
+.riddle-lights b:nth-child(2n) { animation-delay: .3s; }
+
 /* --- gift box --- */
 #gift { position: fixed; left: 68vw; bottom: 16vh; width: 34vh; height: 34vh; transform: translateX(-50%); z-index: 5; }
 #gift.in { animation: giftDrop .8s cubic-bezier(.3,1.5,.5,1); }
@@ -65,23 +79,25 @@ body.gifting #santaBody { animation: giftPeek .55s ease-in-out infinite alternat
 @keyframes wheelWon { 50% { transform: translate(-50%,-50%) scale(1.06); } }
 
 /* --- game timer --- */
-#timer { position: fixed; top: 6vh; left: 50%; transform: translateX(-50%); z-index: 9; text-align: center; min-width: 40vw;
-  padding: 1.5vh 3vw 2.5vh; border-radius: 30px; background: rgba(8,14,50,.82); border: 5px solid #ffd54a; box-shadow: 0 20px 60px rgba(0,0,0,.5); }
-#timer.in { animation: slotIn .5s cubic-bezier(.2,1.6,.4,1); }
-.t-label { font-size: 3.6vh; font-weight: 800; color: #ffd54a; }
-.t-num { font-size: 15vh; font-weight: 900; line-height: 1.05; font-variant-numeric: tabular-nums; color: #fff;
-  text-shadow: 0 6px 0 #8e0f16, 0 0 40px rgba(255,255,255,.4); }
-.t-bar { height: 2.2vh; border-radius: 99px; background: rgba(255,255,255,.15); overflow: hidden; margin-top: 1vh; }
+#timer { position: fixed; top: 8vh; right: 1.5vw; left: auto; z-index: 10; text-align: center; width: 16vw; min-width: 165px; max-width: 240px;
+  padding: 1.4vh 1.4vw 1.8vh; border-radius: 22px; background: rgba(8,14,50,.88); border: 4px solid #ffd54a; box-shadow: 0 14px 36px rgba(0,0,0,.55); }
+#timer.in { animation: timerIn .5s cubic-bezier(.2,1.6,.4,1); }
+@keyframes timerIn { from { transform: scale(.3); opacity: 0; } }
+.t-label { font-size: 2.2vh; font-weight: 800; color: #ffd54a; line-height: 1.2; }
+.t-num { font-size: 8.5vh; font-weight: 900; line-height: 1.05; font-variant-numeric: tabular-nums; color: #fff;
+  text-shadow: 0 4px 0 #8e0f16, 0 0 24px rgba(255,255,255,.35); }
+.t-bar { height: 1.6vh; border-radius: 99px; background: rgba(255,255,255,.15); overflow: hidden; margin-top: 1vh; }
 .t-bar i { display: block; height: 100%; width: 100%; border-radius: 99px; transition: width .1s linear;
   background: repeating-linear-gradient(-45deg, #e2262f 0 14px, #fff 14px 28px); background-size: 40px 40px; animation: candy 1s linear infinite; }
 @keyframes candy { to { background-position: 40px 0; } }
 #timer.hurry { border-color: #ff4b4b; animation: hurry .5s ease-in-out infinite; }
 #timer.hurry .t-num { color: #ff6b6b; }
-@keyframes hurry { 50% { box-shadow: 0 0 0 10px rgba(255,75,75,.4), 0 20px 60px rgba(0,0,0,.5); } }
+@keyframes hurry { 50% { box-shadow: 0 0 0 8px rgba(255,75,75,.4), 0 14px 36px rgba(0,0,0,.55); } }
 .t-num.pop { animation: numPop .9s cubic-bezier(.2,1.6,.4,1); }
-@keyframes numPop { from { transform: scale(2.2); opacity: .3; } }
-#timer.done { border-color: #ffd54a; animation: landed .5s ease-in-out 3; }
-#timer.done .t-num { font-size: 11vh; color: #ffd54a; }
+@keyframes numPop { from { transform: scale(1.8); opacity: .3; } }
+#timer.done { border-color: #ffd54a; animation: timerDone .5s ease-in-out 3; }
+@keyframes timerDone { 50% { transform: scale(1.1) rotate(-2deg); } }
+#timer.done .t-num { font-size: 5.2vh; color: #ffd54a; }
 
 /* --- dance mode --- */
 body.dancing #santaBody { animation: dance .357s ease-in-out infinite alternate !important; }
